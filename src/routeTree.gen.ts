@@ -20,6 +20,7 @@ import { Route as ContactRouteImport } from './routes/contact'
 import { Route as FaqRouteImport } from './routes/faq'
 import { Route as FeaturesRouteImport } from './routes/features'
 import { Route as FindYourEventRouteImport } from './routes/find-your-event'
+import { Route as ForGolfCoursesRouteImport } from './routes/for-golf-courses'
 import { Route as ForGolfersRouteImport } from './routes/for-golfers'
 import { Route as ForOrganizersRouteImport } from './routes/for-organizers'
 import { Route as HowItWorksRouteImport } from './routes/how-it-works'
@@ -135,6 +136,11 @@ const FeaturesRoute = FeaturesRouteImport.update({
 const FindYourEventRoute = FindYourEventRouteImport.update({
   id: '/find-your-event',
   path: '/find-your-event',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ForGolfCoursesRoute = ForGolfCoursesRouteImport.update({
+  id: '/for-golf-courses',
+  path: '/for-golf-courses',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ForGolfersRoute = ForGolfersRouteImport.update({
@@ -479,6 +485,7 @@ export interface FileRoutesByFullPath {
   '/faq': typeof FaqRoute
   '/features': typeof FeaturesRoute
   '/find-your-event': typeof FindYourEventRoute
+  '/for-golf-courses': typeof ForGolfCoursesRoute
   '/for-golfers': typeof ForGolfersRoute
   '/for-organizers': typeof ForOrganizersRoute
   '/how-it-works': typeof HowItWorksRoute
@@ -553,6 +560,7 @@ export interface FileRoutesByTo {
   '/faq': typeof FaqRoute
   '/features': typeof FeaturesRoute
   '/find-your-event': typeof FindYourEventRoute
+  '/for-golf-courses': typeof ForGolfCoursesRoute
   '/for-golfers': typeof ForGolfersRoute
   '/for-organizers': typeof ForOrganizersRoute
   '/how-it-works': typeof HowItWorksRoute
@@ -628,6 +636,7 @@ export interface FileRoutesById {
   '/faq': typeof FaqRoute
   '/features': typeof FeaturesRoute
   '/find-your-event': typeof FindYourEventRoute
+  '/for-golf-courses': typeof ForGolfCoursesRoute
   '/for-golfers': typeof ForGolfersRoute
   '/for-organizers': typeof ForOrganizersRoute
   '/how-it-works': typeof HowItWorksRoute
@@ -704,6 +713,7 @@ export interface FileRouteTypes {
     | '/faq'
     | '/features'
     | '/find-your-event'
+    | '/for-golf-courses'
     | '/for-golfers'
     | '/for-organizers'
     | '/how-it-works'
@@ -778,6 +788,7 @@ export interface FileRouteTypes {
     | '/faq'
     | '/features'
     | '/find-your-event'
+    | '/for-golf-courses'
     | '/for-golfers'
     | '/for-organizers'
     | '/how-it-works'
@@ -852,6 +863,7 @@ export interface FileRouteTypes {
     | '/faq'
     | '/features'
     | '/find-your-event'
+    | '/for-golf-courses'
     | '/for-golfers'
     | '/for-organizers'
     | '/how-it-works'
@@ -927,6 +939,7 @@ export interface RootRouteChildren {
   FaqRoute: typeof FaqRoute
   FeaturesRoute: typeof FeaturesRoute
   FindYourEventRoute: typeof FindYourEventRoute
+  ForGolfCoursesRoute: typeof ForGolfCoursesRoute
   ForGolfersRoute: typeof ForGolfersRoute
   ForOrganizersRoute: typeof ForOrganizersRoute
   HowItWorksRoute: typeof HowItWorksRoute
@@ -1066,6 +1079,13 @@ declare module '@tanstack/react-router' {
       path: '/find-your-event'
       fullPath: '/find-your-event'
       preLoaderRoute: typeof FindYourEventRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/for-golf-courses': {
+      id: '/for-golf-courses'
+      path: '/for-golf-courses'
+      fullPath: '/for-golf-courses'
+      preLoaderRoute: typeof ForGolfCoursesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/for-golfers': {
@@ -1522,6 +1542,7 @@ const rootRouteChildren: RootRouteChildren = {
   FaqRoute: FaqRoute,
   FeaturesRoute: FeaturesRoute,
   FindYourEventRoute: FindYourEventRoute,
+  ForGolfCoursesRoute: ForGolfCoursesRoute,
   ForGolfersRoute: ForGolfersRoute,
   ForOrganizersRoute: ForOrganizersRoute,
   HowItWorksRoute: HowItWorksRoute,

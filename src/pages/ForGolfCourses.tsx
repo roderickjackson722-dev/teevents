@@ -55,7 +55,7 @@ function StartAction() {
 export default function ForGolfCourses() {
   return <Layout><div className="golf-course-sales bg-golf-cream text-foreground">
     <section aria-labelledby="course-sales-title" className="relative overflow-hidden bg-primary text-primary-foreground">
-      <img src={heroGolf} alt="" aria-hidden="true" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover" />
+      <img src={heroGolf} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" />
       <div className="homepage-hero-overlay absolute inset-0" />
       <div className="relative mx-auto max-w-5xl px-6 py-14 text-center md:py-20">
         <p className="mb-4 text-sm font-semibold text-secondary">TeeVents Enterprise for Golf Courses</p>

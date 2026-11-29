@@ -4,7 +4,6 @@ import Layout from "@/components/Layout";
 import SEO from "@/components/SEO";
 import { Button } from "@/components/ui/button";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import EnterpriseInquiryDialog from "@/components/pricing/EnterpriseInquiryDialog";
 import { SOFTWARE_TAG, SOFTWARE_DEFINITION } from "@/lib/programTypes";
 import FullServiceManagement from "@/components/marketing/FullServiceManagement";
 import TrustAndProof from "@/components/marketing/TrustAndProof";
@@ -18,7 +17,7 @@ const plans: Plan[] = [
   { name: "No Cost to Start", price: "$0", unit: "", badge: "MOST POPULAR", subtitle: "Most popular for nonprofit organizations", description: "No cost to start. Golfers cover the TeeVents platform fee and the Stripe credit card processing fee, shown on separate lines at checkout.", features: ["Branded event page", "Online registration", "Sponsorships", "Pairings", "Live scoring", "Custom live leaderboard and mobile scoring included", "QR check-in", "Live budget tracking", "Dedicated rep builds the page", "On call on event day", "10 manual entries included"], fees: NO_COST_FEES, cta: "SELECT NO COST TO START", to: "/signup?plan=no-cost", note: "No monthly subscription." },
   { name: "Per-Event", price: "$399", unit: "per tournament", badge: "", description: "Pay once per tournament. 0% TeeVents platform fee.", features: ['Everything in "No Cost to Start"', "Unlimited manual entries included", "0% TeeVents platform fee", "Custom live leaderboard and mobile scoring included"], fees: PAID_FEES, cta: "SELECT PER-EVENT", to: "/signup?plan=per-event", note: "One-time, per event." },
   { name: "Per-League", price: "$599", unit: "per league", badge: "", description: "Perfect for season-long leagues with multiple events and standings.", features: ['Everything in "Per-Event", for a league', "Custom live leaderboard and mobile scoring included"], fees: PAID_FEES, cta: "SELECT PER-LEAGUE", to: "/signup?plan=per-league", note: "One league, one season-long price." },
-  { name: "Enterprise", price: "$2,999", unit: "per year", badge: "", description: "For golf courses and organizations running 10+ events a year.", features: ['Everything in "Per-Event", for 10 or more events a year', "One dashboard for the whole calendar", "Rep builds pages for all events", "On call on event day", "Custom live leaderboard and mobile scoring included"], fees: PAID_FEES, extra: "8 events at $399 is $3,192, Enterprise is $2,999. 10 events at $399 is $3,990, Enterprise is $2,999, a $991 saving.", cta: "REQUEST ENTERPRISE", to: "", note: "Billed annually. No per-event fees." },
+  { name: "Enterprise", price: "$2,999", unit: "per year", badge: "", description: "For golf courses and organizations running 10+ events a year.", features: ['Everything in "Per-Event", for 10 or more events a year', "One dashboard for the whole calendar", "Rep builds pages for all events", "On call on event day", "Custom live leaderboard and mobile scoring included"], fees: PAID_FEES, extra: "8 events at $399 is $3,192, Enterprise is $2,999. 10 events at $399 is $3,990, Enterprise is $2,999, a $991 saving.", cta: "REQUEST ENTERPRISE", to: "/for-golf-courses", note: "Billed annually. No per-event fees." },
 ];
 const included = [
   { icon: UserRound, title: "A Named TeeVents Rep", description: "Your event built by a real person, free or paid." },
@@ -91,7 +90,7 @@ export default function Plans() {
             <ul aria-label={`${plan.name} fees`} className="mb-6 space-y-1 rounded-md border border-border p-3 text-sm font-semibold">{plan.fees.map(line => <li key={line}>{line}</li>)}</ul>
             {plan.extra && <p className="mb-6 text-sm font-semibold leading-relaxed text-primary">{plan.extra}</p>}
             <div className="mt-auto">
-              {index === 3 ? <EnterpriseInquiryDialog><Button variant="secondary" className="h-auto min-h-12 w-full whitespace-normal px-3 py-3 text-xs font-bold">{plan.cta}<ArrowRight /></Button></EnterpriseInquiryDialog> : <Button asChild variant="secondary" className="h-auto min-h-12 w-full whitespace-normal px-3 py-3 text-xs font-bold"><Link to={plan.to}>{plan.cta}<ArrowRight /></Link></Button>}
+              {index === 3 ? <Button asChild variant="secondary" className="h-auto min-h-12 w-full whitespace-normal px-3 py-3 text-xs font-bold"><Link to="/for-golf-courses">{plan.cta}<ArrowRight /></Link></Button> : <Button asChild variant="secondary" className="h-auto min-h-12 w-full whitespace-normal px-3 py-3 text-xs font-bold"><Link to={plan.to}>{plan.cta}<ArrowRight /></Link></Button>}
               <p className={`mt-4 min-h-9 text-center text-xs leading-relaxed ${"text-muted-foreground"}`}>{plan.note}</p>
               {index < 2 && <p className="mt-3 text-center text-sm leading-relaxed text-muted-foreground">We build your event page for you — live in 7 days or less.</p>}
             </div>

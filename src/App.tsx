@@ -9,6 +9,7 @@ import SalesSheet from "./pages/SalesSheet";
 import Services from "./pages/Services";
 import { ForGolfersPage } from "./pages/PublicAudience";
 import ForOrganizersPage from "./pages/ForOrganizers";
+import ForGolfCourses from "./pages/ForGolfCourses";
 import Events from "./pages/Events";
 import EventDetail from "./pages/EventDetail";
 import ManageEvents from "./pages/admin/ManageEvents";
@@ -294,6 +295,7 @@ const App = () => (
           <Route path="/services" element={<Services />} />
           <Route path="/for-golfers" element={<ForGolfersPage />} />
           <Route path="/for-organizers" element={<ForOrganizersPage />} />
+          <Route path="/for-golf-courses" element={<ForGolfCourses />} />
           <Route path="/platform" element={<Navigate to="/plans" replace />} />
           <Route path="/events" element={<Events />} />
           <Route path="/events/:slug" element={<EventDetail />} />

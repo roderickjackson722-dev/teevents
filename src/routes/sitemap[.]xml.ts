@@ -22,6 +22,7 @@ const STATIC_ENTRIES: SitemapEntry[] = [
   { path: "/enterprise-pricing", changefreq: "monthly", priority: "0.7" },
   { path: "/services", changefreq: "monthly", priority: "0.8" },
   { path: "/about", changefreq: "monthly", priority: "0.7" },
+  { path: "/for-golf-courses", changefreq: "monthly", priority: "0.8" },
   { path: "/nonprofits", changefreq: "monthly", priority: "0.8" },
   { path: "/golf-leagues", changefreq: "monthly", priority: "0.8" },
   { path: "/events", changefreq: "weekly", priority: "0.7" },

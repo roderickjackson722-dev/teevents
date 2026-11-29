@@ -7,6 +7,7 @@ import logoWhite from "@/assets/logo-white.png";
 const navLinks = [
   { label: "Home", to: "/" },
   { label: "Features", to: "/features" },
+  { label: "For Golf Courses", to: "/for-golf-courses" },
   { label: "Pricing", to: "/pricing" },
   { label: "About", to: "/about" },
 ];

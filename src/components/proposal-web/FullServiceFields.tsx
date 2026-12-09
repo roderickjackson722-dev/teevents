@@ -1,7 +1,7 @@
 import { Input } from "@/components/ui/input";
 import { RichTextarea as Textarea } from "./RichText";
-import { defaultFullService, fullServiceTotals, money, travelNote, platformNote, type FullServicePricing } from "./pricing";
-export default function FullServiceFields({value=defaultFullService(),onChange}:{value?:FullServicePricing;onChange:(p:FullServicePricing)=>void}) {
+import { defaultFullService, fullServiceTotals, money, travelNote, platformNote, includedManagementPlatformFee, type FullServicePricing } from "./pricing";
+export default function FullServiceFields({value=defaultFullService(),onChange,platformIncluded=false}:{value?:FullServicePricing;platformIncluded?:boolean;onChange:(p:FullServicePricing)=>void}) {
  const p=value,t=fullServiceTotals(p);
  const update=(patch:Partial<FullServicePricing>)=>onChange({...p,...patch});
  return <fieldset className="web-controls mt-6 space-y-4 border border-border p-5"><legend className="font-semibold">Full Service Management pricing</legend>
@@ -12,5 +12,5 @@ export default function FullServiceFields({value=defaultFullService(),onChange}:
  <label className="grid gap-2">Balance Due Date<Input value={p.balanceDueDate} onChange={e=>update({balanceDueDate:e.target.value})}/></label>
  <label className="grid gap-2">Payment Terms<Textarea value={p.paymentTerms} onChange={e=>update({paymentTerms:e.target.value})}/></label>
  <label className="grid gap-2">Cancellation Terms<Textarea rows={6} value={p.cancellationTerms} onChange={e=>update({cancellationTerms:e.target.value})}/></label>
- <p>{travelNote}</p><p>{platformNote}</p></fieldset>;
+ {platformIncluded ? <div><p className="font-semibold">Platform Fee</p><p>{includedManagementPlatformFee}</p></div> : <><p>{travelNote}</p><p>{platformNote}</p></>}</fieldset>;
 }

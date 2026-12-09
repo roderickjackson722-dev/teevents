@@ -22,6 +22,8 @@ export const travelNote="Travel is quoted separately, on top of the Full Service
 export const platformNote="The Full Service Management price is the management fee only. The 6 percent platform fee is paid by players at checkout, not by the organizer, and it does not reduce the Full Service Management price. Stripe processing, 2.9 percent plus $0.30, is separate.";
 export const managementLimits="TeeVents negotiates on your behalf, but does not pay for course, food, awards, or vendor costs. TeeVents does not guarantee a player count, sponsorship dollars, or profit. Travel is quoted separately.";
 export const managementPlatformFee="Platform stays No Cost to Start. Players pay the 6 percent platform fee at checkout. Stripe processing is separate. The Full Service Management price does not reduce, and is not reduced by, the 6 percent platform fee.";
+export const includedManagementPlatformFee="0% TeeVents platform fee per transaction. The platform is included in the Full Service Management price. Stripe processing, 2.9 percent plus $0.30 per transaction, is separate.";
+export const includedManagementLimits=managementLimits.replace(" Travel is quoted separately.", "");
 export const choiceConfirmation="Thanks, we received your choice. Rod will follow up to confirm and send your next steps.";
 export function fullServiceTotals(p:FullServicePricing) {
  const base=Math.round(p.basePrice*100);

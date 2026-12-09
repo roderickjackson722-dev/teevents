@@ -132,7 +132,7 @@ export default function ProposalWordingEditor({ document: d, onChange }: { docum
                     <Button type="button" variant="outline" size="sm" aria-label={`Move ${x.title} up`} disabled={i === 0} onClick={() => move(i, -1)}>↑</Button>
                     <Button type="button" variant="outline" size="sm" aria-label={`Move ${x.title} down`} disabled={i === subs.length - 1} onClick={() => move(i, 1)}>↓</Button>
                   </div>
-                  {editableProgramDetail(program, x.label) ? <EditArea label="Wording" value={x.text} rows={x.label === "What We Provide" || x.label === "Your Group Handles" || x.label === "Limits" ? 9 : 6} onChange={next => onChange(withProgramDetail(d, program, x.label, next))} /> : <p className="text-sm text-muted-foreground">{x.label === "Platform fee" ? "Platform fee wording is locked, but you can hide or move it." : "Edit this wording in the Full Service pricing area below."}</p>}
+                  {editableProgramDetail(program, x.label) ? <EditArea label="Wording" value={x.text} rows={x.label === "What We Provide" || x.label === "Your Group Handles" || x.label === "Limits" ? 9 : 6} onChange={next => onChange(withProgramDetail(d, program, x.label, next))} /> : <p className="text-sm text-muted-foreground">{x.label === "Platform fee" ? `${x.title}: ${x.text} (locked; you can hide or move it).` : "Edit this wording in the Full Service pricing area below."}</p>}
                 </div>
               )); })()}</div>
             </details>
@@ -171,12 +171,14 @@ export default function ProposalWordingEditor({ document: d, onChange }: { docum
             {references.entries.map((entry, index) => (
               <div key={entry.id} className="space-y-4 rounded-lg border border-border bg-background p-4">
                 <div className="flex items-center justify-between gap-3"><span className="font-semibold">Reference {index + 1}</span><span className="flex flex-wrap gap-1"><MoveButtons label={`reference ${index + 1}`} index={index} count={references.entries.length} onMove={delta => updateReferences({ ...references, entries: moveItem(references.entries, index, delta) })} /><Button type="button" variant="ghost" size="sm" onClick={() => updateReferences({ ...references, entries: references.entries.filter(item => item.id !== entry.id) })}><Trash2 />Remove</Button></span></div>
-                <div className="grid gap-4 md:grid-cols-2"><InputLine label="Name" value={entry.name} onChange={name => updateReferences({ ...references, entries: references.entries.map(item => item.id === entry.id ? { ...item, name } : item) })} /><InputLine label="Organization" value={entry.organization} onChange={organization => updateReferences({ ...references, entries: references.entries.map(item => item.id === entry.id ? { ...item, organization } : item) })} /></div>
-                <EditArea label="Event or relationship details" value={entry.description} rows={5} onChange={description => updateReferences({ ...references, entries: references.entries.map(item => item.id === entry.id ? { ...item, description } : item) })} />
-                <InputLine label="Contact details (optional)" value={entry.contact} onChange={contact => updateReferences({ ...references, entries: references.entries.map(item => item.id === entry.id ? { ...item, contact } : item) })} />
+                <div className="grid gap-4 md:grid-cols-2"><InputLine label="Event name" value={entry.name} onChange={name => updateReferences({ ...references, entries: references.entries.map(item => item.id === entry.id ? { ...item, name } : item) })} /><InputLine label="Organization" value={entry.organization} onChange={organization => updateReferences({ ...references, entries: references.entries.map(item => item.id === entry.id ? { ...item, organization } : item) })} /></div>
+                <InputLine label="Event page URL" type="url" value={entry.eventPageUrl ?? ""} onChange={eventPageUrl => updateReferences({ ...references, entries: references.entries.map(item => item.id === entry.id ? { ...item, eventPageUrl } : item) })} />
+                <InputLine label="Photo gallery URL" type="url" value={entry.photoGalleryUrl ?? ""} onChange={photoGalleryUrl => updateReferences({ ...references, entries: references.entries.map(item => item.id === entry.id ? { ...item, photoGalleryUrl } : item) })} />
+                {entry.description && <EditArea label="Event or relationship details" value={entry.description} rows={5} onChange={description => updateReferences({ ...references, entries: references.entries.map(item => item.id === entry.id ? { ...item, description } : item) })} />}
+                <InputLine label="Contact name (optional)" value={entry.contact} onChange={contact => updateReferences({ ...references, entries: references.entries.map(item => item.id === entry.id ? { ...item, contact } : item) })} />
               </div>
             ))}
-            <Button type="button" variant="outline" onClick={() => updateReferences({ ...references, enabled: true, entries: [...references.entries, { id: crypto.randomUUID(), name: "", organization: "", description: "", contact: "" }] })}><Plus />Add reference</Button>
+            <Button type="button" variant="outline" onClick={() => updateReferences({ ...references, enabled: true, entries: [...references.entries, { id: crypto.randomUUID(), name: "", organization: "", description: "", contact: "", eventPageUrl: "", photoGalleryUrl: "" }] })}><Plus />Add reference</Button>
           </div>
 </Group>
         </div> : <div key={id}>

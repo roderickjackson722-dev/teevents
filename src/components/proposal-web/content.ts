@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { fullServiceSchema, defaultFullService, fullServiceTotals, money, managementLimits, managementPlatformFee } from "./pricing";
+import { fullServiceSchema, defaultFullService, fullServiceTotals, money, managementLimits, managementPlatformFee, includedManagementPlatformFee, includedManagementLimits } from "./pricing";
 import { SOFTWARE_TAG, MANAGED_TAG, SOFTWARE_DEFINITION, MANAGED_DEFINITION, ON_SITE_HEADING, ON_SITE_BULLETS, FULL_SERVICE_PRICE, FULL_SERVICE_SCOPE, FULL_SERVICE_GROUP, FULL_SERVICE_LIMITS } from "@/lib/programTypes";
 const LEGACY_SOFTWARE_DEFINITION = "Use the TeeVents software. A dedicated rep builds your event page for you. You run event day yourself, using the software.";
 const LEGACY_SOFTWARE_TAG = "SOFTWARE";
@@ -195,7 +195,7 @@ const pageContentSchema=z.object({
  sampleEventUrl:z.string().max(2000).refine(validExternalLink,"Use a complete http:// or https:// link.").optional(),
 });
 const faqItemSchema=z.object({id:z.string().max(100),question:z.string().max(2000),answer:z.string().max(20000)});
-const referenceEntrySchema=z.object({id:z.string().max(100),name:z.string().max(1000),organization:z.string().max(1000),description:z.string().max(10000),contact:z.string().max(2000)});
+const referenceEntrySchema=z.object({id:z.string().max(100),name:z.string().max(1000),organization:z.string().max(1000),description:z.string().max(10000),contact:z.string().max(2000),eventPageUrl:z.string().max(2000).refine(validExternalLink,"Use a complete http:// or https:// event page link.").optional(),photoGalleryUrl:z.string().max(2000).refine(validExternalLink,"Use a complete http:// or https:// photo gallery link.").optional()});
 const referencesPageSchema=z.object({enabled:z.boolean(),title:z.string().max(1000),introduction:z.string().max(20000),entries:z.array(referenceEntrySchema).max(50)});
 const photoLinkSchema=z.object({id:z.string().max(100),title:z.string().max(1000),url:z.string().max(2000).refine(validExternalLink,"Use a complete http:// or https:// photo link."),description:z.string().max(10000),previewUrl:z.string().max(2000).refine(validExternalLink,"Use a complete http:// or https:// image link.").optional(),linkText:z.string().max(300).optional()});
 const screenSchema=z.object({id:z.string().max(100),title:z.string().max(1000),caption:z.string().max(500),url:z.string().max(2000).refine(validExternalLink,"Use a complete http:// or https:// image link.")});
@@ -208,7 +208,7 @@ export const selectionBoxSchema=z.object({id:z.string().min(1).max(100),program:
 export type SelectionBox=z.infer<typeof selectionBoxSchema>;
 export const documentSchema = z.object({
  fields: z.object({preparedFor:z.string().max(300),event:z.string().max(300),date:z.string().max(300),contact:z.string().max(300),proposalDate:z.string().max(300),validUntil:z.string().max(300),conversationDate:z.string().max(300)}),
- recommended: z.union([programEnum,z.literal("")]), packages: z.array(programEnum).max(7).optional(), intro:z.string().max(10000), reason:z.string().max(10000), fullService:fullServiceSchema.optional(), closureEnabled:z.boolean().optional(),platformFeePercent:z.number().min(0).max(20).optional(),softwareDefinition:z.string().max(2000).optional(),validityLineEnabled:z.boolean().optional(),hideRecommendedBadge:z.boolean().optional(),
+ recommended: z.union([programEnum,z.literal("")]), packages: z.array(programEnum).max(7).optional(), intro:z.string().max(10000), reason:z.string().max(10000), fullService:fullServiceSchema.optional(), closureEnabled:z.boolean().optional(),managementPlatformIncluded:z.boolean().optional(),platformFeePercent:z.number().min(0).max(20).optional(),softwareDefinition:z.string().max(2000).optional(),validityLineEnabled:z.boolean().optional(),hideRecommendedBadge:z.boolean().optional(),
  pageContent:pageContentSchema.optional(),faqItems:z.array(faqItemSchema).max(40).optional(),
  programOverrides:z.record(programEnum,z.record(z.string().max(100),z.string().max(50000))).optional(),
  programLayout:z.record(programEnum,z.object({order:z.array(z.string().max(100)).max(40).optional(),hidden:z.array(z.string().max(100)).max(40).optional(),titles:z.record(z.string().max(100),z.string().max(200)).optional()})).optional(),
@@ -226,7 +226,7 @@ export type PageContent=z.infer<typeof pageContentSchema>;
 export type ProposalFaqItem=z.infer<typeof faqItemSchema>;
 export type ReferencesPage=z.infer<typeof referencesPageSchema>;
 export type PhotoLinksPage=z.infer<typeof photoLinksPageSchema>;
-export const emptyDocument = ():WebDocument => ({fields:Object.fromEntries(Object.keys(fields).map(k=>[k,""])) as WebDocument["fields"],recommended:"",packages:["No Cost to Start","Per Event","Full Service Management"],intro:introExample,reason:reasonExample,platformFeePercent:6,softwareDefinition:SOFTWARE_DEFINITION,fullService:defaultFullService(),closureEnabled:true,pageContent:defaultPageContent(),faqItems:defaultFaqItems(),programOverrides:{},referencesPage:defaultReferencesPage(),photoLinksPage:defaultPhotoLinksPage()});
+export const emptyDocument = ():WebDocument => ({fields:Object.fromEntries(Object.keys(fields).map(k=>[k,""])) as WebDocument["fields"],recommended:"",packages:["No Cost to Start","Per Event","Full Service Management"],intro:introExample,reason:reasonExample,platformFeePercent:6,managementPlatformIncluded:true,softwareDefinition:SOFTWARE_DEFINITION,fullService:defaultFullService(),closureEnabled:true,pageContent:defaultPageContent(),faqItems:defaultFaqItems(),programOverrides:{},referencesPage:defaultReferencesPage(),photoLinksPage:defaultPhotoLinksPage()});
 export const fallbackAnswer = "That is not in this proposal, so I will pass that question to Rod, and he will follow up. Thank you for asking.";
 export function sensitiveQuestion(q:string) { return /(password|bank account|card number|routing number|cvv|social security)|(?:\d[ -]?){12,19}/i.test(q); }
 export function calculator(players:number,fee:number) { const registrations=Math.max(0,players)*Math.max(0,fee); return {registrations,trigger:registrations>=3750,first:1875,balance:3125}; }
@@ -245,14 +245,19 @@ export function proposalPageContent(d:WebDocument):Required<PageContent> { const
 export function websiteHref(value:string){const v=value.trim();if(!v)return null;return safeExternalUrl(/^https?:\/\//i.test(v)?v:`https://${v}`);}
 export function defaultFaqItems(items:readonly (readonly [string,string])[]=currentFaq):ProposalFaqItem[] { return items.map(([question,answer],index)=>({id:`faq-${index}`,question,answer})); }
 export function proposalFaq(d:WebDocument):ProposalFaqItem[] { return d.faqItems??defaultFaqItems(isCurrentDocument(d)?currentFaq:faq); }
-export function defaultReferencesPage():ReferencesPage { return {enabled:false,title:"References",introduction:"References from organizations TeeVents has supported.",entries:[]}; }
+export function defaultReferencesPage():ReferencesPage { return {enabled:true,title:"References from organizations TeeVents has supported.",introduction:"",entries:[
+ {id:"friends-of-fam",name:"F.O.F. & Par - The Friends of FAM Invitational",organization:"Friends Of FAM",eventPageUrl:"https://www.teevents.golf/t/friends-of-fam",photoGalleryUrl:"",contact:"Rashad Watson",description:""},
+ {id:"atl-championships",name:"The ATL Golf Championships",organization:"Advancing The Game Foundation",eventPageUrl:"https://www.teevents.golf/t/black-mecca-golfers-pro-am",photoGalleryUrl:"",contact:"Jabir Balial",description:""},
+ {id:"hbcu-invitational",name:"HBCU Collegiate Invitational",organization:"NBCAHOF & BCGCA",eventPageUrl:"",photoGalleryUrl:"https://antiondownsfilmsandphotographyllc.pixieset.com/41stannualthomaswdortchjrhbcucollegiategolfclassic/",contact:"Andres Springs - BCGCA",description:""},
+ {id:"sas-championship",name:"SAS Championship",organization:"SAS/Octagon",eventPageUrl:"",photoGalleryUrl:"https://antiondownsfilmsandphotographyllc.pixieset.com/2026sashbcuinvitational/",contact:"Tatiana Durr - Octagon",description:""},
+]}; }
 export function defaultPhotoLinksPage():PhotoLinksPage { return {enabled:false,title:"Event Photo Links",introduction:"Explore photos from previous TeeVents events.",links:[]}; }
 export type ExtraPageId="references"|"photos";
 export function extraPagesOrder(d:WebDocument):ExtraPageId[] { const o=(d.extraPagesOrder??[]).filter((x,i,a)=>a.indexOf(x)===i); return [...o,...(["references","photos"] as ExtraPageId[]).filter(x=>!o.includes(x))]; }
 export function defaultSectionOrder(d:WebDocument):SectionOrderId[] { return ["about","intro","programs","details","addons","screens","questions","sample-event",...extraPagesOrder(d),"next","closure","notice"]; }
 export function proposalSectionOrder(d:WebDocument):SectionOrderId[] { const o=(d.sectionOrder??[]).filter((x,i,a)=>sectionOrderIds.includes(x)&&a.indexOf(x)===i); return [...o,...defaultSectionOrder(d).filter(x=>!o.includes(x))]; }
 export function moveItem<T>(list:T[],index:number,delta:number):T[] { const j=index+delta; if(j<0||j>=list.length) return list; const n=[...list]; [n[index],n[j]]=[n[j],n[index]]; return n; }
-export function proposalReferencesPage(d:WebDocument):ReferencesPage { return d.referencesPage??defaultReferencesPage(); }
+export function proposalReferencesPage(d:WebDocument):ReferencesPage { return d.referencesPage??{enabled:false,title:"References",introduction:"",entries:[]}; }
 export function proposalPhotoLinksPage(d:WebDocument):PhotoLinksPage { return d.photoLinksPage??defaultPhotoLinksPage(); }
 /** Prices and fee terms stay connected to the existing program choice and checkout. */
 export function editableProgramDetail(p:(typeof programNames)[number],label:string) {
@@ -297,7 +302,7 @@ export function programDetails(d:WebDocument,p:(typeof programNames)[number]):Re
  let result={...original};
  if(p==="Full Service Management"&&d.fullService){
   const t=fullServiceTotals(d.fullService);
-  result={...original,Price:`${money(t.final)} per event`,"Platform fee":managementPlatformFee.replaceAll("6 percent",`${d.platformFeePercent ?? 5} percent`),Includes:"Dedicated manager from agreement through event day",Limits:managementLimits,"Payment Schedule":d.fullService.paymentTerms,Cancellation:d.fullService.cancellationTerms};
+  result={...original,Price:`${money(t.final)} per event`,"Platform fee":d.managementPlatformIncluded ? includedManagementPlatformFee : managementPlatformFee.replaceAll("6 percent",`${d.platformFeePercent ?? 5} percent`),Includes:"Dedicated manager from agreement through event day",Limits:d.managementPlatformIncluded ? includedManagementLimits : managementLimits,"Payment Schedule":d.fullService.paymentTerms,Cancellation:d.fullService.cancellationTerms};
  }
  if(d.platformFeePercent!=null)for(const label of ["Platform fee","Cancellation"])if(result[label])result[label]=result[label].replaceAll("5%",`${d.platformFeePercent}%`);
  const overrides=d.programOverrides?.[p];

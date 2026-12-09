@@ -105,9 +105,9 @@ describe("flexible proposal wording and optional pages",()=>{
   expect(programDetails(d,"Per Event").Price).toBe("$399 per event");
   expect(programDetails(withProgramDetail(d,"Per Event","Price","$350 per event for this group"),"Per Event").Price).toBe("$350 per event for this group");
  });
- it("starts both additional pages disabled and saves populated optional pages",()=>{
+ it("starts references included and saves populated optional pages",()=>{
   const d=emptyDocument();
-  expect(d.referencesPage?.enabled).toBe(false);
+  expect(d.referencesPage?.enabled).toBe(true);
   expect(d.photoLinksPage?.enabled).toBe(false);
   const referencesPage={...defaultReferencesPage(),enabled:true,entries:[{id:"ref-1",name:"Jordan Lee",organization:"Community Golf Foundation",description:"Annual charity tournament",contact:"jordan@example.test"}]};
   const photoLinksPage={...defaultPhotoLinksPage(),enabled:true,links:[{id:"photo-1",title:"2026 Charity Classic",url:"https://images.example.test/classic.jpg",description:"Awards ceremony"}]};

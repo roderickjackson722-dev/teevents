@@ -11,7 +11,6 @@ describe("optional proposal pages", () => {
     d.referencesPage = { ...defaultReferencesPage(), enabled: true, entries: [{ id: "ref-1", name: "Jordan Lee", organization: "Community Golf Foundation", description: "Annual charity tournament", contact: "jordan@example.test" }] };
     d.photoLinksPage = { ...defaultPhotoLinksPage(), enabled: true, links: [{ id: "photo-1", title: "2026 Charity Classic", url: "https://images.example.test/classic.jpg", description: "Awards ceremony" }] };
     render(<><ReferencesSection document={d} /><PhotosSection document={d} /></>);
-    expect(screen.getByRole("heading", { name: "References" })).toBeTruthy();
     expect(screen.getByText("Community Golf Foundation")).toBeTruthy();
     const image = screen.getByRole("img", { name: "2026 Charity Classic" });
     expect(image.getAttribute("src")).toBe("https://images.example.test/classic.jpg");
@@ -30,7 +29,9 @@ describe("optional proposal pages", () => {
   });
 
   it("renders nothing for disabled optional pages", () => {
-    const { container } = render(<><ReferencesSection document={emptyDocument()} /><PhotosSection document={emptyDocument()} /></>);
+    const document = emptyDocument();
+    document.referencesPage = { ...defaultReferencesPage(), enabled: false };
+    const { container } = render(<><ReferencesSection document={document} /><PhotosSection document={document} /></>);
     expect(container).toBeEmptyDOMElement();
   });
 });

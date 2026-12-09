@@ -1,4 +1,5 @@
 # Roadmap (Nov 6 2026 request)
+- [x] Dec 9: 180px About headshot verified on desktop/phone/PDF; restored Full Service zero-fee disclosure after Limits; Barracuda Letter PDF reduced to six balanced pages with About on cover and both start boxes together; 38 tests pass, quoted amounts/contacts/actions unchanged, no sends or publishing.
 - [x] Dec 9: proposal-only structured editable references with full client/PDF links; Full Service included platform wording and removal of duplicate travel notes; preserve saved copies and all prices/payments.
 - [x] Nov 28: exact homepage benefit-copy updates and four uploaded sample screenshots after hero; 1280px, 762px and 390px checks confirm loaded uncropped images, sample link, existing actions and no page errors; shared copy changes are homepage-only, not published.
 - [ ] Nov 28: public golf-course page content prepared with supplied copy and screenshots; route, leaf metadata, navigation and Pricing link held pending address approval because /enterprise is the existing dashboard; page flow not yet verified.

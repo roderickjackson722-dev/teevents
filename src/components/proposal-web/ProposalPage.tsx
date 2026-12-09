@@ -68,7 +68,7 @@ export default function ProposalPage({document:d,token,edit,onEdit}:{document:We
  const sections:Record<SectionOrderId,ReactNode>={
   about:sectionShown(d,"about")&&<section id="about" data-track className="border-b border-border py-12">
    <h2 className="font-display text-3xl font-bold text-primary">{copy.aboutHeading}</h2>
-   <div className="mt-8 grid gap-8 md:grid-cols-[240px_minmax(0,1fr)]"><figure><img src={portrait.url} alt="Rod Jackson" className="aspect-[3/4] w-full rounded-lg object-cover" loading="lazy"/></figure><div className="space-y-5 text-lg leading-8">{copy.aboutBody.split(/\n\s*\n/).map((paragraph,index)=><p key={index} className="whitespace-pre-wrap"><Fmt text={paragraph}/></p>)}</div></div>
+   <div className="proposal-about-layout mt-8 grid gap-8 md:grid-cols-[180px_minmax(0,1fr)]"><figure className="proposal-headshot"><img src={portrait.url} alt="Rod Jackson" className="aspect-[3/4] w-full rounded-lg object-cover" loading="lazy"/></figure><div className="space-y-5 text-lg leading-8">{copy.aboutBody.split(/\n\s*\n/).map((paragraph,index)=><p key={index} className="whitespace-pre-wrap"><Fmt text={paragraph}/></p>)}</div></div>
    <p className="mt-8 whitespace-pre-wrap text-lg leading-8"><Fmt text={copy.aboutIncludes}/></p>
   </section>,
   intro:(sectionShown(d,"intro")||edit)&&<section id="intro" data-track className="border-b border-border py-12">

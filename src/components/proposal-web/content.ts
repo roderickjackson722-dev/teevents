@@ -317,8 +317,15 @@ const defaultSubsectionTitles:Record<string,string>={"Platform fee":"Platform Fe
 export function programSubsections(d:WebDocument,p:(typeof programNames)[number]){
  const details=programDetails(d,p);const layout:ProgramLayout=d.programLayout?.[p]||{};
  const labels=Object.keys(details).filter(l=>l!=="Type");
- const ordered=[...(layout.order||[]).filter(l=>labels.includes(l)),...labels.filter(l=>!(layout.order||[]).includes(l))];
- return ordered.map(label=>({label,text:details[label],title:layout.titles?.[label]?.trim()||defaultSubsectionTitles[label]||label,shown:!layout.hidden?.includes(label)}));
+ let ordered=[...(layout.order||[]).filter(l=>labels.includes(l)),...labels.filter(l=>!(layout.order||[]).includes(l))];
+ // Restore the approved fee disclosure without rewriting saved proposal pricing or terms.
+ if(p==="Full Service Management"){
+  ordered=ordered.filter(label=>label!=="Platform fee");
+  const limitsIndex=ordered.indexOf("Limits");
+  const includesIndex=ordered.indexOf("Includes");
+  ordered.splice(limitsIndex>=0?limitsIndex+1:includesIndex>=0?includesIndex:ordered.length,0,"Platform fee");
+ }
+ return ordered.map(label=>({label,text:p==="Full Service Management"&&label==="Platform fee"?includedManagementPlatformFee:details[label],title:layout.titles?.[label]?.trim()||defaultSubsectionTitles[label]||label,shown:p==="Full Service Management"&&label==="Platform fee"||!layout.hidden?.includes(label)}));
 }
 export function withProgramLayout(d:WebDocument,p:(typeof programNames)[number],layout:ProgramLayout):WebDocument{return {...d,programLayout:{...d.programLayout,[p]:layout}};}
 

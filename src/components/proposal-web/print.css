@@ -10,21 +10,51 @@
 .proposal-web button { white-space: normal; height: auto; min-height: 2.5rem; }
 .proposal-web .reference-link-row { container-type: inline-size; }
 .proposal-web .reference-url { display: inline-block; white-space: nowrap; overflow-wrap: normal; word-break: normal; font-size: min(1rem, calc(100cqi / var(--reference-em-width, 100))); }
+@page { size: letter; margin: 0.5in 0.55in; }
 @media print {
  body:has(.proposal-web) .web-controls { display:none !important; }
  .proposal-web .web-controls,.proposal-web .web-chat { display:none !important; }
- .proposal-web .program-detail { display:block !important; break-before:page; }
+ .proposal-web { font-size:11pt; }
+ .proposal-web p,.proposal-web li { orphans:3; widows:3; }
+ /* Sections flow onto the same page; no forced page breaks. */
+ .proposal-web .web-cover,.proposal-web .program-detail,.proposal-web .proposal-extra-page { break-before:auto !important; break-after:auto !important; }
+ .proposal-web section { padding-top:0.9rem !important; padding-bottom:0.9rem !important; }
+ .proposal-web .web-cover { padding-top:0 !important; }
+ .proposal-web .web-cover img { margin-bottom:0.75rem; height:3rem; }
+ .proposal-web .web-cover .mt-6 { margin-top:0.75rem; }
+ .proposal-web .web-cover .mt-5 { margin-top:0.5rem; }
+ .proposal-web h1 { font-size:2.25rem; line-height:1.15; }
+ .proposal-web h2 { font-size:1.6rem; line-height:1.2; }
+ .proposal-web h3 { font-size:1.15rem; }
+ /* Keep every heading with what follows it. */
+ .proposal-web h1,.proposal-web h2,.proposal-web h3,.proposal-web summary { break-after:avoid; break-inside:avoid; }
+ .proposal-web section > h2 + *, .proposal-web .program-term > h3 + * > li:first-child { break-before:avoid; }
+ .proposal-web details { break-inside:avoid; padding-top:0.6rem; padding-bottom:0.6rem; }
+ .proposal-web details > * { display:block !important; }
+ .proposal-web details > p { margin-top:0.4rem; }
+ /* Body text: normal weight and size (Quick Note included). */
+ .proposal-web .text-lg { font-size:11pt; line-height:1.55; }
+ .proposal-doc p,.proposal-doc li { font-weight:500; }
+ .proposal-web .leading-8 { line-height:1.55; }
+ .proposal-web .mt-6 { margin-top:0.75rem; }
+ .proposal-web .mb-14 { margin-bottom:1.25rem; }
+ .proposal-web .program-detail { display:block !important; padding:1rem 1.25rem; }
+ .proposal-web .program-detail .space-y-6 > * + * { margin-top:0.85rem; }
+ .proposal-web .program-detail .mt-7 { margin-top:0.85rem; }
  .proposal-web .program-shaded { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
- .proposal-web .program-term, .proposal-web .closure-option { break-inside:avoid; }
- .proposal-web .program-detail h2,.proposal-web .program-detail h3 { break-after:avoid; }
+ .proposal-web .program-term { break-inside:auto; }
+ .proposal-web .closure-option { break-inside:avoid; margin-bottom:0.75rem; }
  .proposal-web .program-jumps { display:none; }
  .proposal-web #closure > div { display:block; }
- .proposal-web .closure-option { margin-bottom:1rem; }
- .proposal-web section { padding-top:1.5rem; padding-bottom:1.5rem; }
- .proposal-web .web-cover { break-after:page; }
- .proposal-web .proposal-extra-page { break-before:page; }
- .proposal-web .reference-entry,.proposal-web .photo-link-entry { break-inside:avoid; }
- .proposal-web details > * { display:block !important; }
- .proposal-web figure,.proposal-web h2,.proposal-web h3 { break-inside:avoid; }
- .proposal-web { font-size:12pt; }
+ .proposal-web .reference-entry,.proposal-web .photo-link-entry,.proposal-web figure { break-inside:avoid; }
+ /* Reserve room below headings so a heading never ends a page alone. */
+ .proposal-web h2::after,.proposal-web h3::after,.proposal-web summary::after { content:""; display:block; height:5rem; margin-bottom:-5rem; }
+ .proposal-web .program-detail > h2::after,.proposal-web .proposal-extra-page h2::after { height:10rem; margin-bottom:-10rem; }
+ /* A long note typed into the Quick Note title prints as body text. */
+ .proposal-web h2.print-body-note { font-family:Inter, system-ui, sans-serif; font-size:11pt; font-weight:500; line-height:1.55; color:#111111; }
+ .proposal-web h2.print-body-note::after { display:none; }
+ .proposal-web .proposal-extra-page > div.grid { display:block; }
+ .proposal-web .proposal-extra-page > div.grid > * + * { margin-top:1rem; }
+ .proposal-web .reference-entry:first-of-type { break-inside:auto; }
+ .proposal-web #notice { padding-bottom:0 !important; }
 }

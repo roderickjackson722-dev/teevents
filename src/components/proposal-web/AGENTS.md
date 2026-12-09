@@ -14,3 +14,4 @@
 - Photo-link public anchor text is per-link linkText with the fallback "Click to open gallery"; the "Recommended for You" label shows unless the payload's hideRecommendedBadge is set, so historical copies keep both defaults.
 - New proposal fee changes snapshot platformFeePercent in the existing JSON; absent values retain historical fee wording, so saved/sent copies never change with current marketing.
 - References use optional validated event/gallery URLs in the existing payload and remain editable; new templates snapshot included management-platform terms so historical copies and event billing stay unchanged.
+- Proposal program Definitions never show "In-person management is available." (owner request Dec 9); other wording edits go through per-program overrides.

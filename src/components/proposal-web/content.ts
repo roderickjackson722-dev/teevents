@@ -226,7 +226,7 @@ export type PageContent=z.infer<typeof pageContentSchema>;
 export type ProposalFaqItem=z.infer<typeof faqItemSchema>;
 export type ReferencesPage=z.infer<typeof referencesPageSchema>;
 export type PhotoLinksPage=z.infer<typeof photoLinksPageSchema>;
-export const emptyDocument = ():WebDocument => ({fields:Object.fromEntries(Object.keys(fields).map(k=>[k,""])) as WebDocument["fields"],recommended:"",packages:["No Cost to Start","Per Event","Full Service Management"],intro:introExample,reason:reasonExample,platformFeePercent:6,managementPlatformIncluded:true,softwareDefinition:SOFTWARE_DEFINITION,fullService:defaultFullService(),closureEnabled:true,pageContent:defaultPageContent(),faqItems:defaultFaqItems(),programOverrides:{},referencesPage:defaultReferencesPage(),photoLinksPage:defaultPhotoLinksPage()});
+export const emptyDocument = ():WebDocument => ({fields:Object.fromEntries(Object.keys(fields).map(k=>[k,""])) as WebDocument["fields"],recommended:"",packages:["No Cost to Start","Per Event","Full Service Management"],intro:introExample,reason:reasonExample,platformFeePercent:6,managementPlatformIncluded:true,softwareDefinition:SOFTWARE_DEFINITION.replace(" In-person management is available.",""),fullService:defaultFullService(),closureEnabled:true,pageContent:defaultPageContent(),faqItems:defaultFaqItems(),programOverrides:{},referencesPage:defaultReferencesPage(),photoLinksPage:defaultPhotoLinksPage()});
 export const fallbackAnswer = "That is not in this proposal, so I will pass that question to Rod, and he will follow up. Thank you for asking.";
 export function sensitiveQuestion(q:string) { return /(password|bank account|card number|routing number|cvv|social security)|(?:\d[ -]?){12,19}/i.test(q); }
 export function calculator(players:number,fee:number) { const registrations=Math.max(0,players)*Math.max(0,fee); return {registrations,trigger:registrations>=3750,first:1875,balance:3125}; }
@@ -295,6 +295,7 @@ export function programDetails(d:WebDocument,p:(typeof programNames)[number]):Re
  const historical=programs[p];
  const original:Record<string,string> = {...historical};
  if(historical.Type===LEGACY_SOFTWARE_TAG && d.softwareDefinition) original.Definition=d.softwareDefinition;
+ if(original.Definition) original.Definition=original.Definition.replace(/\s*In-person management is available\./g,"");
  if(usesOnlinePlatformWording(d)) {
   if(historical.Type===LEGACY_SOFTWARE_TAG) original.Type=SOFTWARE_TAG;
   if(historical.Type===MANAGED_TAG) original.Definition=MANAGED_DEFINITION;

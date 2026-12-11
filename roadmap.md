@@ -1,4 +1,5 @@
 # Roadmap (Nov 6 2026 request)
+- [x] Dec 11: Project monitoring fixes verified: Event Details description/schedule editing with existing templates; design saves preserve independently saved sponsor choices. 13 tests pass; browser edit/save/reload and no-sponsor/one-image saves verified with all writes intercepted; build OK, no live event changes.
 - [x] Dec 11: Operations-only exact Payment Settings note; Save settings remains the sole primary, invoice buttons secondary. Browser verified desktop/phone, unchanged tabs and report controls; no saves or sends; build OK.
 - [ ] Dec 11: Communications Message Players held for composer-only delivery/storage approval. Existing roster sender is club-wide; SMS writes its existing log; communication log lacks event/channel. Preserve tools, existing calls, preview rules and all payments; no real sends.
 - [ ] Dec 11: Enterprise Leagues season standings/playoffs: isolated season/event points projection prepared; screen and storage wiring held pending approval for persistent playoff records and Leagues-only reads/saves. Existing shared league behavior unchanged.

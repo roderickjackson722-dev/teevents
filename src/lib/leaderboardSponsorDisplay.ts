@@ -17,3 +17,14 @@ export function sponsorPartsForMode(mode: SponsorDisplayMode) {
     otherPlacements: mode === "multiple",
   } as const;
 }
+
+/** Merge only this editor's changes, preserving settings saved by other cards. */
+export function mergeLeaderboardDesignChanges<T extends object>(current: Record<string, unknown>, loaded: T, edited: T): T {
+  const changes: Record<string, unknown> = {};
+  for (const key of Object.keys(edited) as (keyof T & string)[]) {
+    // Sponsor mode belongs to the Sponsored by card, never the design editor.
+    if (key === "sponsor_display_mode") continue;
+    if (JSON.stringify(edited[key]) !== JSON.stringify(loaded[key])) changes[key] = edited[key];
+  }
+  return { ...edited, ...current, ...changes } as T;
+}

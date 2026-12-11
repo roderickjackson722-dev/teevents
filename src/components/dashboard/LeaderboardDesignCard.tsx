@@ -10,6 +10,7 @@ import { Slider } from "@/components/ui/slider";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { toast } from "@/hooks/use-toast";
+import { mergeLeaderboardDesignChanges } from "@/lib/leaderboardSponsorDisplay";
 import type { NameDisplayMode } from "@/lib/leaderboardNameDisplay";
 import { Copy, RotateCcw, Save, ExternalLink, Tv2, Upload, X, Loader2 } from "lucide-react";
 
@@ -198,6 +199,7 @@ interface Props {
 
 export default function LeaderboardDesignCard({ tournamentId, tournamentSlug, orgId }: Props) {
   const [design, setDesign] = useState<LeaderboardDesign>(DEFAULT_DESIGN);
+  const loadedDesign = useRef<LeaderboardDesign>(DEFAULT_DESIGN);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState<string | null>(null);
@@ -256,7 +258,8 @@ export default function LeaderboardDesignCard({ tournamentId, tournamentSlug, or
       .maybeSingle()
       .then(({ data }) => {
         const d = (data as any)?.leaderboard_design;
-        setDesign({ ...DEFAULT_DESIGN, ...(d || {}) });
+        loadedDesign.current = { ...DEFAULT_DESIGN, ...(d || {}) };
+        setDesign(loadedDesign.current);
         setOrgLogoUrl(((data as any)?.site_logo_url as string) || null);
         setPanelOrgId(((data as any)?.organization_id as string) || "");
         setLoading(false);
@@ -281,13 +284,28 @@ export default function LeaderboardDesignCard({ tournamentId, tournamentSlug, or
 
   const save = async () => {
     setSaving(true);
+    const { data: current, error: readError } = await supabase
+      .from("tournaments")
+      .select("leaderboard_design")
+      .eq("id", tournamentId)
+      .single();
+    if (readError) {
+      setSaving(false);
+      toast({ title: "Save failed", description: readError.message, variant: "destructive" });
+      return;
+    }
+    const merged = mergeLeaderboardDesignChanges((current as any).leaderboard_design || {}, loadedDesign.current, design);
     const { error } = await supabase
       .from("tournaments")
-      .update({ leaderboard_design: design } as any)
+      .update({ leaderboard_design: merged } as any)
       .eq("id", tournamentId);
     setSaving(false);
     if (error) toast({ title: "Save failed", description: error.message, variant: "destructive" });
-    else toast({ title: "Leaderboard design saved" });
+    else {
+      loadedDesign.current = merged;
+      setDesign(merged);
+      toast({ title: "Leaderboard design saved" });
+    }
   };
 
   const reset = () => {

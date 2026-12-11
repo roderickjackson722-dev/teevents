@@ -1,6 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { RichTextEditor, sanitizeHtml } from "@/components/ui/rich-text-editor";
+import { TemplatePicker } from "@/components/dashboard/TemplatePicker";
+import { EVENT_DESCRIPTION_TEMPLATES, SCHEDULE_TEMPLATES, fillTemplatePlaceholders, htmlHasContent, templateTextToHtml } from "@/lib/contentTemplates";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -21,6 +24,8 @@ interface Props {
 }
 
 interface FormState {
+  description_html: string;
+  schedule_info_html: string;
   title: string;
   date: string;
   end_date: string;
@@ -36,6 +41,7 @@ interface FormState {
 }
 
 const EMPTY: FormState = {
+  description_html: "", schedule_info_html: "",
   title: "", date: "", end_date: "", location: "", course_name: "",
   registration_fee: "", scoring_format: "scramble_4", site_hero_subtitle: "",
   best_ball_counting_scores: "1", min_drives_enabled: false, min_drives_per_player: "",
@@ -50,6 +56,7 @@ const EMPTY: FormState = {
 export default function EventDetailsForm({ tournamentId, onSaved }: Props) {
   const { demoGuard } = useDemoMode();
   const [form, setForm] = useState<FormState>(EMPTY);
+  const loadedContent = useRef({ description_html: "", schedule_info_html: "" });
   const [slug, setSlug] = useState<string | null>(null);
   const [heroTitle, setHeroTitle] = useState<string>("");
   const [loading, setLoading] = useState(true);
@@ -63,13 +70,20 @@ export default function EventDetailsForm({ tournamentId, onSaved }: Props) {
     setLoading(true);
     supabase
       .from("tournaments")
-      .select("title, date, end_date, location, course_name, registration_fee_cents, scoring_format, best_ball_counting_scores, min_drives_enabled, min_drives_per_player, score_verification, custom_scoring, site_hero_title, site_hero_subtitle, slug")
+      .select("title, date, end_date, location, course_name, registration_fee_cents, scoring_format, best_ball_counting_scores, min_drives_enabled, min_drives_per_player, score_verification, custom_scoring, site_hero_title, site_hero_subtitle, slug, description, description_html, schedule_info, schedule_info_html")
       .eq("id", tournamentId)
       .maybeSingle()
       .then(({ data }) => {
         if (cancelled || !data) { setLoading(false); return; }
         const d = data as any;
+        const plainToHtml = (value: string) => value.split("\n").map((line) => `<p>${line.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}</p>`).join("");
+        const content = {
+          description_html: d.description_html ?? plainToHtml(d.description || ""),
+          schedule_info_html: d.schedule_info_html ?? plainToHtml(d.schedule_info || ""),
+        };
+        loadedContent.current = content;
         setForm({
+          ...content,
           title: d.title || "",
           date: d.date || "",
           end_date: d.end_date || "",
@@ -148,12 +162,22 @@ export default function EventDetailsForm({ tournamentId, onSaved }: Props) {
         ? null
         : Math.round(feeNum * 100),
     };
+    // Only update edited content; unrelated saves preserve legacy text and HTML.
+    for (const [htmlKey, textKey] of [["description_html", "description"], ["schedule_info_html", "schedule_info"]] as const) {
+      if (form[htmlKey] === loadedContent.current[htmlKey]) continue;
+      const html = sanitizeHtml(form[htmlKey]);
+      const element = document.createElement("div");
+      element.innerHTML = html.replace(/<\/(p|div|h[1-4]|li)>/gi, "</$1>\n").replace(/<br\s*\/?>/gi, "\n");
+      updates[htmlKey] = html || null;
+      updates[textKey] = element.textContent?.trim() || null;
+    }
     // Keep the public hero title in sync only when it was empty or mirroring the name.
     if (!heroTitle.trim()) updates.site_hero_title = title;
 
     const { error } = await supabase.from("tournaments").update(updates as any).eq("id", tournamentId);
     if (error) toast.error(error.message);
     else {
+      loadedContent.current = { description_html: form.description_html, schedule_info_html: form.schedule_info_html };
       setSavedFormat(form.scoring_format);
       setSavedRules(rulesSignature(custom));
       toast.success("Event details saved — your public page is updated.");
@@ -283,6 +307,25 @@ export default function EventDetailsForm({ tournamentId, onSaved }: Props) {
           <Label htmlFor="ed-sub">Tagline / Helpful Info (shown under the title)</Label>
           <Input id="ed-sub" value={form.site_hero_subtitle} placeholder="e.g. Benefiting local youth golf" onChange={(e) => set("site_hero_subtitle", e.target.value)} />
         </div>
+      </div>
+
+      <div className="mt-6 space-y-6">
+        {([
+          ["description_html", "Event Description", EVENT_DESCRIPTION_TEMPLATES],
+          ["schedule_info_html", "Schedule / Timeline", SCHEDULE_TEMPLATES],
+        ] as const).map(([field, label, templates]) => (
+          <section key={field} aria-label={label} className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm font-medium">{label}</h3>
+              <TemplatePicker
+                options={templates.map((template) => ({ id: template.id, label: template.label, apply: () => set(field, sanitizeHtml(templateTextToHtml(fillTemplatePlaceholders(template.text, form)))) }))}
+                hasContent={htmlHasContent(form[field])}
+                onBlank={() => set(field, "")}
+              />
+            </div>
+            <RichTextEditor value={form[field]} onChange={(html) => set(field, sanitizeHtml(html))} placeholder={label} />
+          </section>
+        ))}
       </div>
 
       <Button className="mt-6" onClick={save} disabled={saving}>

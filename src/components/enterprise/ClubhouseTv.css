@@ -1,0 +1,17 @@
+.clubhouse-tv { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; background: hsl(var(--background)); color: hsl(var(--foreground)); padding: 32px 48px; gap: 20px; letter-spacing: 0; }
+.clubhouse-tv-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; border-bottom: 3px solid hsl(var(--secondary)); padding-bottom: 20px; }
+.clubhouse-tv-header h1 { font-family: var(--font-body); font-size: 40px; line-height: 1.15; font-weight: 700; }
+.clubhouse-tv-header p { font-size: 22px; margin-top: 8px; }
+.clubhouse-tv h2 { font-family: var(--font-body); font-size: 32px; font-weight: 700; }
+.clubhouse-tv-content { flex: 1; min-height: 0; overflow: auto; }
+.clubhouse-tv table { display: table; table-layout: fixed; width: 100%; font-size: 28px; white-space: normal; }
+.clubhouse-tv th { font-size: 18px; text-align: left; color: hsl(var(--muted-foreground)); }
+.clubhouse-tv th, .clubhouse-tv td { padding: 16px 12px; border-bottom: 1px solid hsl(var(--border)); white-space: normal; vertical-align: middle; }
+.clubhouse-tv th:first-child { width: 100px; }
+.clubhouse-tv th:nth-last-child(-n+2) { width: 150px; text-align: center; }
+.clubhouse-tv td:nth-last-child(-n+2) { text-align: center; font-variant-numeric: tabular-nums; }
+.clubhouse-tv-name { overflow-wrap: anywhere; font-weight: 600; }
+.clubhouse-tv footer { display: flex; justify-content: space-between; gap: 12px; font-size: 16px; color: hsl(var(--muted-foreground)); }
+.clubhouse-tv-message { font-size: 28px; padding: 40px 0; }
+@media (max-height: 800px) { .clubhouse-tv { padding: 20px 32px; gap: 12px; } .clubhouse-tv-header { padding-bottom: 12px; } .clubhouse-tv-header h1 { font-size: 32px; } .clubhouse-tv th, .clubhouse-tv td { padding: 10px 12px; } }
+@media (max-width: 700px) { .clubhouse-tv { padding: 16px; } .clubhouse-tv-header { flex-wrap: wrap; gap: 12px; } .clubhouse-tv-header h1 { font-size: 28px; } .clubhouse-tv-header p { font-size: 16px; } .clubhouse-tv h2 { font-size: 24px; } .clubhouse-tv table { font-size: 20px; } .clubhouse-tv th { font-size: 12px; overflow-wrap: anywhere; } .clubhouse-tv th:first-child { width: 52px; } .clubhouse-tv th:nth-last-child(-n+2) { width: 64px; } .clubhouse-tv td, .clubhouse-tv th { padding: 12px 4px; } }

@@ -14,11 +14,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Copy, ExternalLink, Loader2, Monitor, Save } from "lucide-react";
 import { toast } from "sonner";
 import type { EnterpriseLeaderboardSettings as LbSettings } from "@/lib/enterprise";
+import ClubhouseTv from "@/components/enterprise/ClubhouseTv";
 
 export default function EnterpriseLeaderboardSettings() {
   const { events, event, settings, loading, selectEvent, saveSettings } = useEnterpriseEvent();
   const [lb, setLb] = useState<LbSettings | null>(null);
   const [saving, setSaving] = useState(false);
+  const [tvOpen, setTvOpen] = useState(false);
 
   useEffect(() => { if (settings) setLb(settings.leaderboard); }, [settings]);
 
@@ -51,12 +53,19 @@ export default function EnterpriseLeaderboardSettings() {
     </label>
   );
 
+  const exitTv = () => {
+    setTvOpen(false);
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+  };
+
+  if (tvOpen && event && settings) return <ClubhouseTv event={event} settings={settings} onExit={exitTv} />;
+
   return (
     <EnterpriseLayout
       title="Leaderboard & Scoring"
       description="Handicap allowances, what players see on the leaderboard, and your TV display."
       crumbs={[{ label: "Leaderboard & Scoring" }]}
-      actions={<EnterpriseEventPicker events={events} eventId={event?.id} onChange={selectEvent} />}
+      actions={<><EnterpriseEventPicker events={events} eventId={event?.id} onChange={selectEvent} /><Button disabled={loading || !event} className="bg-secondary text-primary hover:bg-secondary/90" onClick={() => { setTvOpen(true); if (document.documentElement.requestFullscreen) void document.documentElement.requestFullscreen().catch(() => {}); }}><Monitor />Open TV Display</Button></>}
     >
       {loading ? (
         <div className="flex items-center gap-2 text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Loading…</div>
@@ -216,7 +225,7 @@ export default function EnterpriseLeaderboardSettings() {
             </CardContent>
           </Card>
 
-          <Button onClick={save} disabled={saving} className="bg-secondary text-primary hover:bg-secondary/90">
+          <Button onClick={save} disabled={saving} variant="outline">
             {saving ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Save className="mr-1.5 h-4 w-4" />} Save settings
           </Button>
         </div>

@@ -1,4 +1,5 @@
 # Roadmap (Nov 6 2026 request)
+- [x] Dec 11: Operations-only exact Payment Settings note; Save settings remains the sole primary, invoice buttons secondary. Browser verified desktop/phone, unchanged tabs and report controls; no saves or sends; build OK.
 - [ ] Dec 11: Communications Message Players held for composer-only delivery/storage approval. Existing roster sender is club-wide; SMS writes its existing log; communication log lacks event/channel. Preserve tools, existing calls, preview rules and all payments; no real sends.
 - [ ] Dec 11: Enterprise Leagues season standings/playoffs: isolated season/event points projection prepared; screen and storage wiring held pending approval for persistent playoff records and Leagues-only reads/saves. Existing shared league behavior unchanged.
 - [ ] Dec 11: New Tournament Build from Flyer held for permission for one Enterprise-only AI reading call; existing readClientFlyer is admin-only, image-only and has no player extraction. Keep manual flow, normal Draft storage, explicit publish, all other screens and existing calls unchanged.

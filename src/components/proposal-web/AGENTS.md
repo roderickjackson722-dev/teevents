@@ -16,3 +16,4 @@
 - References use optional validated event/gallery URLs in the existing payload and remain editable; new templates snapshot included management-platform terms so historical copies and event billing stay unchanged.
 - Proposal program Definitions never show "In-person management is available." (owner request Dec 9); other wording edits go through per-program overrides.
 - Proposal PDF spacing lives only in print.css; the About headshot uses shared scoped sizing for screen/print, and the Full Service subsection resolver restores the approved zero-fee disclosure without rewriting saved prices or terms.
+- Proposal opens store admin-only IP/edge location/device JSON in the existing open activity value (no outside lookup); older opens show Not recorded.

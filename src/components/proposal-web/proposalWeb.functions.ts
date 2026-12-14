@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { getRequest } from "@tanstack/react-start/server";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -49,9 +50,18 @@ export const readWebDocument=createServerFn({method:"GET"}).inputValidator((v:un
  const {data:payload,error}=await publicClient().rpc("read_proposal_web",{_token:data.token});
  if(error)throw new Error("Could not load this proposal.");if(!payload)return null;return documentSchema.parse(payload);
 });
+/** Admin-only open details: visitor IP and approximate location from the hosting edge (no outside lookup). */
+function openDetails():string{
+ try{const req=getRequest() as Request&{cf?:Record<string,unknown>};const h=(n:string)=>req.headers.get(n)||"";const cf=req.cf||{};
+  const pick=(v:unknown)=>typeof v==="string"?v.slice(0,80):"";
+  const ip=(h("cf-connecting-ip")||h("x-real-ip")||h("x-forwarded-for").split(",")[0]||"").trim().slice(0,64);
+  const d={ip,city:pick(cf.city)||decodeURIComponent(h("cf-ipcity")).slice(0,80),region:pick(cf.region)||h("cf-region").slice(0,80),country:pick(cf.country)||h("cf-ipcountry").slice(0,8),agent:h("user-agent").slice(0,300)};
+  return JSON.stringify(d).slice(0,2000);}catch{return "";}
+}
 const eventSchema=z.object({token:tokenSchema,visit:z.string().uuid(),kind:z.enum(["open","section","time","call","print"]),value:z.string().max(2000).default("")});
 export const trackWebDocument=createServerFn({method:"POST"}).inputValidator((v:unknown)=>eventSchema.parse(v)).handler(async({data})=>{
- const {data:ok,error}=await publicClient().rpc("record_proposal_web",{_token:data.token,_visit:data.visit,_kind:data.kind,_value:data.value});
+ const value=data.kind==="open"?openDetails():data.value;
+ const {data:ok,error}=await publicClient().rpc("record_proposal_web",{_token:data.token,_visit:data.visit,_kind:data.kind,_value:value});
  if(error||!ok)throw new Error("Viewing activity could not be saved.");return {ok:true};
 });
 export const askWebQuestion=createServerFn({method:"POST"}).inputValidator((v:unknown)=>z.object({token:tokenSchema,visit:z.string().uuid(),question:z.string().trim().min(1).max(2000)}).parse(v)).handler(async({data})=>{

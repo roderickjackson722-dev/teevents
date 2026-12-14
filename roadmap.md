@@ -49,3 +49,5 @@
 - [x] Nov 13 page copy batch (Features, For Organizers, For Golfers, Request a Sample, 5 audience pages) + 8% fee for new events
 - [ ] Sample Event director line: waiting on Rod (named heading not on page)
 - [ ] Other pages still say 5%: waiting on Rod
+- [done] Admin proposals: detailed viewing activity (IP, location, date/time per open)
+- Google Ads: connect account (waiting on Rod), then Search campaign setup

@@ -16,11 +16,11 @@ export const openClientDemo = createServerFn({ method: "POST" })
 
 export const convertClientDemo = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(input => z.object({ sampleId: z.string().uuid(), organizationId: z.string().uuid(), notes: z.string().max(4000) }).parse(input))
+  .inputValidator(input => z.object({ sampleId: z.string().uuid(), organizationId: z.string().uuid().nullable(), notes: z.string().max(4000) }).parse(input))
   .handler(async ({ data, context }) => {
     const { assertAdmin } = await import("./security.server");
     await assertAdmin(context.supabase, context.userId);
-    const result = await context.supabase.rpc("convert_client_demo", { _sample_id: data.sampleId, _organization_id: data.organizationId, _notes: data.notes });
+    const result = await context.supabase.rpc("convert_client_demo", { _sample_id: data.sampleId, _organization_id: data.organizationId as string, _notes: data.notes });
     if (result.error) throw new Error(result.error.message);
     return z.object({ tournament_id: z.string().uuid(), organization_id: z.string().uuid(), slug: z.string() }).parse(result.data);
   });

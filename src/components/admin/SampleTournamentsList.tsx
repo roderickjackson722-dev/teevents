@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { openClientDemo, convertClientDemo } from "@/lib/clientDemo.functions";
-import { clientDemoDashboardLink } from "@/lib/clientDemo";
+import { clientDemoDashboardLink, clientEventStage, canSaveConversion } from "@/lib/clientDemo";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -88,6 +88,16 @@ function statusBadge(s: string): { label: string; variant: "default" | "secondar
 const SELECT_COLS =
   "id, tournament_name, unique_slug, event_date, location, registration_fee_cents, logo_url, hero_image_url, primary_color, secondary_color, prospect_name, prospect_email, prospect_phone, prospect_company, sample_share_link, view_count, tour_completed, conversion_status, converted_at, converted_tournament_id, conversion_notes, created_at";
 
+function ConvertModeChoice({ mode, onChange }: { mode: "hold" | "client"; onChange: (mode: "hold" | "client") => void }) {
+  return (
+    <fieldset className="space-y-2">
+      <legend className="text-sm font-medium">Who runs this event for now?</legend>
+      <label className="flex items-start gap-2 text-sm"><input type="radio" name="convert-mode" checked={mode === "hold"} onChange={() => onChange("hold")} /><span>Keep with TeeVents for now <span className="text-muted-foreground">— no client account needed yet</span></span></label>
+      <label className="flex items-start gap-2 text-sm"><input type="radio" name="convert-mode" checked={mode === "client"} onChange={() => onChange("client")} /><span>Hand over to the client now</span></label>
+    </fieldset>
+  );
+}
+
 export default function SampleTournamentsList({ reloadKey }: { reloadKey?: number }) {
   const provisionDemo = useServerFn(openClientDemo);
   const convertDemo = useServerFn(convertClientDemo);
@@ -96,6 +106,9 @@ export default function SampleTournamentsList({ reloadKey }: { reloadKey?: numbe
   const [clientOrgId, setClientOrgId] = useState("");
   const [convertConfirmed, setConvertConfirmed] = useState(false);
   const [hasEditableDemo, setHasEditableDemo] = useState(false);
+  const [convertMode, setConvertMode] = useState<"hold" | "client">("client");
+  // Real events TeeVents still holds, keyed by sample id.
+  const [heldEvents, setHeldEvents] = useState<Record<string, { slug: string | null }>>({});
   const [rows, setRows] = useState<SampleRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -144,6 +157,15 @@ export default function SampleTournamentsList({ reloadKey }: { reloadKey?: numbe
       .order("created_at", { ascending: false });
     if (error) toast({ title: "Could not load samples", description: error.message, variant: "destructive" });
     setRows(((data as unknown) as SampleRow[]) || []);
+    const { data: converted } = await supabase.from("tournaments").select("client_sample_id, organization_id, slug, is_converted_from_sample").not("client_sample_id", "is", null).eq("is_converted_from_sample", true);
+    const orgIds = (converted || []).map((t) => t.organization_id).filter((id): id is string => Boolean(id));
+    const { data: holding } = orgIds.length ? await supabase.from("organizations").select("id").in("id", orgIds).not("client_demo_sample_id", "is", null) : { data: [] as { id: string }[] };
+    const holdingIds = new Set((holding || []).map((o) => o.id));
+    const held: Record<string, { slug: string | null }> = {};
+    for (const t of converted || []) {
+      if (t.client_sample_id && clientEventStage({ is_converted_from_sample: t.is_converted_from_sample, in_holding_organization: holdingIds.has(t.organization_id) }) === "held") held[t.client_sample_id] = { slug: t.slug };
+    }
+    setHeldEvents(held);
     setLoading(false);
   }
 
@@ -322,7 +344,7 @@ export default function SampleTournamentsList({ reloadKey }: { reloadKey?: numbe
   }
 
   async function openConvert(r: SampleRow) {
-    setClientOrgId(""); setConvertConfirmed(false); setHasEditableDemo(false);
+    setClientOrgId(""); setConvertConfirmed(false); setHasEditableDemo(false); setConvertMode("client");
     setConvTarget(r);
     if (r.conversion_status !== "converted") {
       try { await provisionDemo({ data: { sampleId: r.id } }); }
@@ -349,12 +371,18 @@ export default function SampleTournamentsList({ reloadKey }: { reloadKey?: numbe
 
   async function saveConversion() {
     if (!convTarget) return;
-    if (hasEditableDemo && convForm.conversion_status === "converted") {
-      if (!clientOrgId || !convertConfirmed) return;
+    const handingOver = Boolean(heldEvents[convTarget.id]);
+    if ((hasEditableDemo || handingOver) && convForm.conversion_status === "converted") {
+      const mode = handingOver ? "client" : convertMode;
+      if (!canSaveConversion({ mode, organizationId: clientOrgId, confirmed: convertConfirmed })) return;
       setSaving(true);
       try {
-        await convertDemo({ data: { sampleId: convTarget.id, organizationId: clientOrgId, notes: convForm.conversion_notes } });
-        toast({ title: "Sample converted", description: "Saved edits were preserved. The client event remains unpublished with registration closed. No email was sent." });
+        await convertDemo({ data: { sampleId: convTarget.id, organizationId: mode === "hold" ? null : clientOrgId, notes: convForm.conversion_notes } });
+        toast(handingOver
+          ? { title: "Event handed over", description: "The event now belongs to the client's organization. Its page and settings were left as they are. No email was sent." }
+          : mode === "hold"
+            ? { title: "Now a real event", description: "It left Demos and stays with TeeVents until you hand it over. It is unpublished with registration closed. No email was sent." }
+            : { title: "Sample converted", description: "Saved edits were preserved. The client event remains unpublished with registration closed. No email was sent." });
         setConvTarget(null); await load();
       } catch (error) {
         toast({ title: "Conversion failed", description: error instanceof Error ? error.message : "Please try again", variant: "destructive" });
@@ -461,7 +489,7 @@ export default function SampleTournamentsList({ reloadKey }: { reloadKey?: numbe
                               />
                             )}
                             <div>
-                              <div className="font-medium">{r.tournament_name} <Badge variant="outline">Sample</Badge></div>
+                              <div className="font-medium">{r.tournament_name} {heldEvents[r.id] ? <Badge variant="secondary">Real event • held by TeeVents</Badge> : <Badge variant="outline">Sample</Badge>}</div>
                               <div className="text-xs text-muted-foreground">
                                 {r.event_date || "No date"} {r.location ? `• ${r.location}` : ""}
                               </div>
@@ -507,7 +535,7 @@ export default function SampleTournamentsList({ reloadKey }: { reloadKey?: numbe
                               <Copy className="h-3 w-3 mr-1" /> Copy Link
                             </Button>
                             <Button size="sm" variant="outline" asChild>
-                              <a href={`/sample/${r.unique_slug}`} target="_blank" rel="noreferrer">
+                              <a href={heldEvents[r.id]?.slug ? `/t/${heldEvents[r.id]?.slug}` : `/sample/${r.unique_slug}`} target="_blank" rel="noreferrer">
                                 <ExternalLink className="h-3 w-3 mr-1" /> Preview
                               </a>
                             </Button>
@@ -542,7 +570,7 @@ export default function SampleTournamentsList({ reloadKey }: { reloadKey?: numbe
                               onClick={() => openConvert(r)}
                             >
                               <TrendingUp className="h-3 w-3 mr-1" />
-                              {r.conversion_status === "converted" ? "Conversion" : "Convert"}
+                              {heldEvents[r.id] ? "Hand over to client" : r.conversion_status === "converted" ? "Conversion" : "Convert"}
                             </Button>
                             <Button size="sm" variant="ghost" onClick={() => remove(r)}>
                               <Trash2 className="h-3 w-3" />
@@ -784,9 +812,9 @@ export default function SampleTournamentsList({ reloadKey }: { reloadKey?: numbe
       <Dialog open={!!convTarget} onOpenChange={(o) => !o && setConvTarget(null)}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>Convert Sample</DialogTitle>
+            <DialogTitle>{convTarget && heldEvents[convTarget.id] ? "Hand Over to Client" : "Convert Sample"}</DialogTitle>
             <DialogDescription>
-              {convTarget?.tournament_name} — confirm the client handoff while preserving your saved event edits.
+              {convTarget?.tournament_name} — {convTarget && heldEvents[convTarget.id] ? "move this real event to the client's organization. Everything you built stays as it is." : "make this a real event while preserving your saved event edits."}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
@@ -808,7 +836,17 @@ export default function SampleTournamentsList({ reloadKey }: { reloadKey?: numbe
                 </SelectContent>
               </Select>
             </div>
-            {hasEditableDemo ? <div className="space-y-3">
+            {convTarget && heldEvents[convTarget.id] ? <div className="space-y-3">
+              <Label>Client organization</Label>
+              <Select value={clientOrgId} onValueChange={setClientOrgId}><SelectTrigger aria-label="Client organization"><SelectValue placeholder="Choose the client's organization" /></SelectTrigger><SelectContent>{clientOrgs.map(org => <SelectItem key={org.id} value={org.id}>{org.name}</SelectItem>)}</SelectContent></Select>
+              <p className="text-sm text-muted-foreground">The client must create their organizer account first. The handoff moves the event to their organization without changing its page, registration setting or sign-ups, and without sending email.</p>
+              <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={convertConfirmed} onChange={e => setConvertConfirmed(e.target.checked)} /><span>I confirm I want to hand this event over to the client.</span></label>
+            </div> : hasEditableDemo && convertMode === "hold" ? <div className="space-y-3">
+              <ConvertModeChoice mode={convertMode} onChange={(m) => { setConvertMode(m); setConvertConfirmed(false); }} />
+              <p className="text-sm text-muted-foreground">The event leaves Demos and becomes a real event you run from the dashboard, with its real event page instead of the sample page. It starts unpublished with registration closed, keeps every edit, and no email is sent. Hand it over to the client whenever you are ready.</p>
+              <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={convertConfirmed} onChange={e => setConvertConfirmed(e.target.checked)} /><span>I confirm I want to make this a real event and keep it with TeeVents for now.</span></label>
+            </div> : hasEditableDemo ? <div className="space-y-3">
+              <ConvertModeChoice mode={convertMode} onChange={(m) => { setConvertMode(m); setConvertConfirmed(false); }} />
               <Label>Client organization</Label>
               <Select value={clientOrgId} onValueChange={setClientOrgId}><SelectTrigger aria-label="Client organization"><SelectValue placeholder="Choose the client's organization" /></SelectTrigger><SelectContent>{clientOrgs.map(org => <SelectItem key={org.id} value={org.id}>{org.name}</SelectItem>)}</SelectContent></Select>
               <p className="text-sm text-muted-foreground">The client must create their organizer account first. Conversion moves this edited event to their organization without publishing, opening registration or sending email.</p>
@@ -861,7 +899,7 @@ export default function SampleTournamentsList({ reloadKey }: { reloadKey?: numbe
             </Button>
             <Button
               onClick={saveConversion}
-              disabled={saving || (hasEditableDemo && convForm.conversion_status === "converted" && (!clientOrgId || !convertConfirmed))}
+              disabled={saving || ((hasEditableDemo || Boolean(convTarget && heldEvents[convTarget.id])) && convForm.conversion_status === "converted" && !canSaveConversion({ mode: convTarget && heldEvents[convTarget.id] ? "client" : convertMode, organizationId: clientOrgId, confirmed: convertConfirmed }))}
               className="bg-[#F5A623] text-[#1a5c38] hover:bg-[#F5A623]/90 font-semibold"
             >
               <Save className="h-4 w-4 mr-1" /> {saving ? "Saving…" : "Save"}

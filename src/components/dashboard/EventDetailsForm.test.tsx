@@ -35,4 +35,14 @@ describe("Event Details content saves", () => {
     expect(state.updates.description_html).toBe("<p>Corrected event description</p>");
     expect(state.updates.description).toBe("Corrected event description");
   });
+  it("never saves an empty minimum-drives value when the requirement is off", async () => {
+    state.row = { ...state.row, scoring_format: "scramble_4", min_drives_enabled: false, min_drives_per_player: 0 };
+    render(<EventDetailsForm tournamentId="event" />);
+    await screen.findByRole("button", { name: "Save Event Details" });
+    fireEvent.change(screen.getByRole("textbox", { name: "Schedule / Timeline" }), { target: { value: "<p>7:30 AM warm up</p>" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save Event Details" }));
+    await waitFor(() => expect(state.updates.schedule_info).toBe("7:30 AM warm up"));
+    expect(state.updates.min_drives_per_player).toBe(0);
+    expect(state.updates.min_drives_enabled).toBe(false);
+  });
 });

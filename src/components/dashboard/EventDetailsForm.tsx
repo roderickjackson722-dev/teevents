@@ -94,7 +94,7 @@ export default function EventDetailsForm({ tournamentId, onSaved }: Props) {
           site_hero_subtitle: d.site_hero_subtitle || "",
           best_ball_counting_scores: String(d.best_ball_counting_scores ?? 1),
           min_drives_enabled: !!d.min_drives_enabled,
-          min_drives_per_player: d.min_drives_per_player != null ? String(d.min_drives_per_player) : "",
+          min_drives_per_player: d.min_drives_per_player ? String(d.min_drives_per_player) : "",
           score_verification: d.score_verification === "standard" || d.score_verification === "strict" ? d.score_verification : "off",
         });
         setSavedFormat(d.scoring_format || "scramble_4");
@@ -154,7 +154,8 @@ export default function EventDetailsForm({ tournamentId, onSaved }: Props) {
       scoring_format: form.scoring_format,
       best_ball_counting_scores: form.scoring_format === "best_ball_4" && form.best_ball_counting_scores === "2" ? 2 : 1,
       min_drives_enabled: isScrambleFormat ? form.min_drives_enabled : false,
-      min_drives_per_player: isScrambleFormat && form.min_drives_enabled ? minDrives : null,
+      // Column is NOT NULL; 0 means no minimum-drives requirement.
+      min_drives_per_player: isScrambleFormat && form.min_drives_enabled ? minDrives : 0,
       score_verification: form.score_verification,
       custom_scoring: custom.enabled || savedRules !== "off" ? custom : undefined,
       site_hero_subtitle: form.site_hero_subtitle || null,

@@ -28,7 +28,7 @@ export const saveWebDocument=createServerFn({method:"POST"}).middleware([require
  if(role.error||role.data!==true)throw new Error("Platform admin access is required.");
  if(!shownPrograms(data.payload).length)throw new Error("Select at least one program.");
  if(data.payload.closureEnabled&&shownPrograms(data.payload).includes("Full Service Management")&&!data.payload.fullService)throw new Error("Full Service pricing is required.");
- const value={payload:data.payload as unknown as Json,updated_at:new Date().toISOString(),...(data.recipientEmail!==undefined?{recipient_email:data.recipientEmail||null}:{}),...(data.status?{status:data.status}:{})};
+ const value={payload:data.payload as unknown as NonNullable<Json>,updated_at:new Date().toISOString(),...(data.recipientEmail!==undefined?{recipient_email:data.recipientEmail||null}:{}),...(data.status?{status:data.status}:{})};
  const q=data.id?context.supabase.from("proposal_web_documents").update(value).eq("id",data.id):context.supabase.from("proposal_web_documents").insert({...value,created_by:context.userId});
  const {data:row,error}=await q.select(COLS).single();
  if(error||!row)throw new Error("Could not save client proposal.");

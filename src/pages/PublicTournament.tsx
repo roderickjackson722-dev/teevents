@@ -383,7 +383,9 @@ const PublicTournament = ({ slugOverride, clientSampleSlug }: { slugOverride?: s
         setSponsors((sponsorRes.data as PublicSponsor[]) || []);
         setProducts((productRes.data as PublicProduct[]) || []);
         setAuctionItems((auctionRes.data as AuctionItem[]) || []);
-        setPhotos((photoRes.data as Photo[]) || []);
+        setPhotos(clientSampleSlug && Array.isArray((data as any).photos)
+          ? ((data as any).photos as Photo[])
+          : ((photoRes.data as Photo[]) || []));
         setRegTiers((tiersRes.data as TierPublic[]) || []);
         setRegFields((fieldsRes.data as RegFieldPublic[]) || []);
         setContests((contestsRes.data as any[]) || []);

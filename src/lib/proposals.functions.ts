@@ -16,7 +16,7 @@ export const listProposals = createServerFn({method:"POST"}).middleware([require
 });
 export const saveProposal = createServerFn({method:"POST"}).middleware([requireSupabaseAuth]).inputValidator((input:unknown)=>z.object({id:z.string().uuid().optional(),status:z.enum(proposalStatuses),payload:proposalSchema}).parse(input)).handler(async({context,data})=>{
  const role=await context.supabase.rpc("has_role",{_user_id:context.userId,_role:"admin"}); assertProposalAdmin(role.error ? false : role.data);
- const value={status:data.status,payload:data.payload as unknown as Json,updated_at:new Date().toISOString()};
+ const value={status:data.status,payload:data.payload as unknown as NonNullable<Json>,updated_at:new Date().toISOString()};
  const query=data.id ? context.supabase.from("admin_proposals").update(value).eq("id",data.id) : context.supabase.from("admin_proposals").insert({...value,created_by:context.userId});
  const {data:row,error}=await query.select("id,created_at,updated_at,status,payload,sent_at,accepted_at,status_changed_at").single();
  if(error||!row) throw new Error("Could not save proposal.");
@@ -35,7 +35,7 @@ export const listProposalTemplates = createServerFn({method:"POST"}).middleware(
 });
 export const saveProposalTemplate = createServerFn({method:"POST"}).middleware([requireSupabaseAuth]).inputValidator((input:unknown)=>z.object({id:z.string().uuid().optional(),name:z.string().trim().min(1).max(120),payload:proposalSchema}).parse(input)).handler(async({context,data})=>{
  const role=await context.supabase.rpc("has_role",{_user_id:context.userId,_role:"admin"}); assertProposalAdmin(role.error ? false : role.data);
- const value={name:data.name,payload:data.payload as unknown as Json,updated_at:new Date().toISOString()};
+ const value={name:data.name,payload:data.payload as unknown as NonNullable<Json>,updated_at:new Date().toISOString()};
  const query=data.id?context.supabase.from("admin_proposal_templates").update(value).eq("id",data.id):context.supabase.from("admin_proposal_templates").insert({...value,created_by:context.userId});
  const {error}=await query.select("id").single();if(error)throw new Error("Could not save template.");return {ok:true};
 });

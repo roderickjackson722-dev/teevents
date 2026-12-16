@@ -28,7 +28,7 @@ import {
   Printer,
   Eye as EyeIcon,
 } from "lucide-react";
-import { SITE_TEMPLATES } from "@/lib/siteTemplates";
+import { SITE_TEMPLATES, templateOrDefault, templatePageColors } from "@/lib/siteTemplates";
 import { TemplateWireframe } from "@/components/site-builder/TemplateWireframe";
 import { PRINTABLE_FONTS, PRINTABLE_LAYOUTS } from "@/components/printables/types";
 import { Badge } from "@/components/ui/badge";
@@ -49,7 +49,7 @@ import { HeroFramingEditor } from "@/components/site-builder/HeroFramingEditor";
 import { heroImageStyle, heroLooksSoft, parseHeroFraming } from "@/lib/heroFraming";
 import { PageColorControls } from "@/components/site-builder/PageColorControls";
 import { Pencil } from "lucide-react";
-import { designSnapshot, pushDesignHistory, snapshotPatch, logoScale, withLogoScale, LOGO_SCALE_MIN, LOGO_SCALE_MAX, type DesignSnapshot } from "@/lib/siteStyleOverrides";
+import { cleanOverrides, designSnapshot, pushDesignHistory, snapshotPatch, logoScale, withLogoScale, LOGO_SCALE_MIN, LOGO_SCALE_MAX, type DesignSnapshot } from "@/lib/siteStyleOverrides";
 import { Wand2, EyeOff } from "lucide-react";
 import { US_STATES } from "@/lib/usStates";
 import { PublicTabsManager } from "@/components/site-builder/PublicTabsManager";
@@ -680,6 +680,7 @@ const SiteBuilder = ({ enterpriseEventId }: { enterpriseEventId?: string } = {})
     return <p className="text-muted-foreground">Tournament not found.</p>;
   }
 
+  const pageColors = templatePageColors(templateOrDefault(settings?.template), settings?.site_background_color, settings?.site_text_color, cleanOverrides((settings as any)?.site_style_overrides));
   const heroFraming = parseHeroFraming((settings as any).site_hero_fit, (settings as any).site_hero_position);
   const heroSoft = !!heroDims && heroLooksSoft(heroFraming, heroDims.w);
 
@@ -1145,6 +1146,45 @@ const SiteBuilder = ({ enterpriseEventId }: { enterpriseEventId?: string } = {})
                 </div>
               </div>
 
+              <p className="text-xs text-muted-foreground">Change the page background and text below, even with Dark Evening selected. Menu, cards, and footer can be adjusted separately under Public Page Design.</p>
+                {/* Text & background colors */}
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="textColor">Text Color (body)</Label>
+                    <div className="flex items-center gap-2 mt-1">
+                      <input
+                        type="color"
+                        id="textColor"
+                        value={pageColors.text}
+                        onChange={(e) => updateFields({ site_text_color: e.target.value, site_style_overrides: { ...cleanOverrides((settings as any).site_style_overrides), body_text: e.target.value } })}
+                        className="w-10 h-10 rounded border border-border cursor-pointer"
+                      />
+                      <Input
+                        value={pageColors.text}
+                        onChange={(e) => updateFields({ site_text_color: e.target.value, site_style_overrides: { ...cleanOverrides((settings as any).site_style_overrides), body_text: e.target.value } })}
+                        className="flex-1"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <Label htmlFor="bgColor">Page Background</Label>
+                    <div className="flex items-center gap-2 mt-1">
+                      <input
+                        type="color"
+                        id="bgColor"
+                        value={pageColors.background}
+                        onChange={(e) => updateFields({ site_background_color: e.target.value, site_style_overrides: { ...cleanOverrides((settings as any).site_style_overrides), section_bg: e.target.value } })}
+                        className="w-10 h-10 rounded border border-border cursor-pointer"
+                      />
+                      <Input
+                        value={pageColors.background}
+                        onChange={(e) => updateFields({ site_background_color: e.target.value, site_style_overrides: { ...cleanOverrides((settings as any).site_style_overrides), section_bg: e.target.value } })}
+                        className="flex-1"
+                      />
+                    </div>
+                  </div>
+                </div>
+
               {/* Colors */}
               <div className="grid grid-cols-2 gap-4">
                 <div>
@@ -1206,44 +1246,6 @@ const SiteBuilder = ({ enterpriseEventId }: { enterpriseEventId?: string } = {})
                         <div className="text-[10px] text-muted-foreground leading-tight mt-0.5">{p.description}</div>
                       </button>
                     ))}
-                  </div>
-                </div>
-
-                {/* Text & background colors */}
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <Label htmlFor="textColor">Text Color (body)</Label>
-                    <div className="flex items-center gap-2 mt-1">
-                      <input
-                        type="color"
-                        id="textColor"
-                        value={settings.site_text_color || "#1F2937"}
-                        onChange={(e) => updateField("site_text_color" as any, e.target.value)}
-                        className="w-10 h-10 rounded border border-border cursor-pointer"
-                      />
-                      <Input
-                        value={settings.site_text_color || "#1F2937"}
-                        onChange={(e) => updateField("site_text_color" as any, e.target.value)}
-                        className="flex-1"
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <Label htmlFor="bgColor">Page Background</Label>
-                    <div className="flex items-center gap-2 mt-1">
-                      <input
-                        type="color"
-                        id="bgColor"
-                        value={settings.site_background_color || "#FFFFFF"}
-                        onChange={(e) => updateField("site_background_color" as any, e.target.value)}
-                        className="w-10 h-10 rounded border border-border cursor-pointer"
-                      />
-                      <Input
-                        value={settings.site_background_color || "#FFFFFF"}
-                        onChange={(e) => updateField("site_background_color" as any, e.target.value)}
-                        className="flex-1"
-                      />
-                    </div>
                   </div>
                 </div>
 
@@ -1931,8 +1933,8 @@ const SiteBuilder = ({ enterpriseEventId }: { enterpriseEventId?: string } = {})
               headingSize={settings.site_heading_font_size ?? 60}
               bodySize={settings.site_body_font_size ?? 16}
               buttonSize={settings.site_button_font_size ?? 16}
-              textColor={settings.site_text_color || "#1F2937"}
-              backgroundColor={settings.site_background_color || "#FFFFFF"}
+              textColor={pageColors.text}
+              backgroundColor={pageColors.background}
               primaryColor={settings.site_primary_color || "#1a5c38"}
               secondaryColor={settings.site_secondary_color || "#c8a84e"}
               logoPosition={(settings.site_logo_position as Position) || "center"}

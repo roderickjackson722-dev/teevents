@@ -1,7 +1,7 @@
 import { overridesToCss, cleanOverrides, logoScale, logoSizeStyle } from "@/lib/siteStyleOverrides";
 import { applyContentEdits, googleFontsHref } from "@/lib/liveEdits";
 import { LiveEditor } from "@/components/site-builder/LiveEditor";
-import { getTemplateById, templateOrDefault, templateSectionCss } from "@/lib/siteTemplates";
+import { getTemplateById, templateOrDefault, templateSectionCss, templatePageColors } from "@/lib/siteTemplates";
 import { useEffect, useState, useCallback, type CSSProperties } from "react";
 import { useParams, useSearchParams, useNavigate } from "@/lib/router-compat";
 import { motion } from "framer-motion";
@@ -788,9 +788,10 @@ const PublicTournament = ({ slugOverride, clientSampleSlug }: { slugOverride?: s
   const coursePar = tournament.course_par || 72;
   const tpl = template.id;
   const lightNav = tpl === "modern" || tpl === "country_club";
+  const pageColors = templatePageColors(template, previewTemplate ? null : tournament.site_background_color, previewTemplate ? null : tournament.site_text_color, previewTemplate ? {} : cleanOverrides((tournament as any).site_style_overrides));
   const style = {
-    navBg: tpl === "modern" ? "#ffffff" : tpl === "country_club" ? layout.pageBg : tpl === "midnight" ? "#0f0f14" : "rgba(0,0,0,0.88)",
-    navText: lightNav ? primary : "#ffffff",
+    navBg: tpl === "modern" ? "#ffffff" : tpl === "country_club" ? layout.pageBg : tpl === "midnight" ? (pageColors.customBackground ?? "#0f0f14") : "rgba(0,0,0,0.88)",
+    navText: layout.dark && pageColors.customText ? pageColors.customText : lightNav ? primary : "#ffffff",
     navBorder: lightNav ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.1)",
     heroOverlay: layout.align === "right"
       ? "linear-gradient(to left, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0.2) 60%, rgba(0,0,0,0.1) 100%)"
@@ -802,15 +803,14 @@ const PublicTournament = ({ slugOverride, clientSampleSlug }: { slugOverride?: s
 
   // Public Page Design (organizer-customizable)
   const showLogo = tournament.site_show_logo !== false;
-  const textColor = layout.dark && (!tournament.site_text_color || tournament.site_text_color.toUpperCase() === "#1F2937") ? "#e5e7eb" : tournament.site_text_color || "#1F2937";
+  const textColor = pageColors.text;
   const styleOverrideCss = overridesToCss((tournament as any).site_style_overrides);
   // Organizer-chosen logo size; 100 keeps the original size and nudge style.
   const logoPercent = logoScale((tournament as any).site_style_overrides);
   const logoStyle = logoSizeStyle(logoPercent, tournament.site_logo_offset_x ?? 0, tournament.site_logo_offset_y ?? 0) as CSSProperties;
   const navLogoStyle: CSSProperties = logoPercent === 100 ? {} : { zoom: logoPercent / 100 };
   const liveFontsHref = googleFontsHref(liveElementEdits);
-  const savedBg = (tournament.site_background_color || "").toLowerCase();
-  const pageBg = savedBg && savedBg !== "#ffffff" && !previewTemplate ? tournament.site_background_color! : layout.pageBg;
+  const pageBg = pageColors.background;
   const fontFamilyId = tournament.site_font_family || "Inter";
   const fontStackCss = (() => {
     const stacks: Record<string, string> = {
@@ -1617,7 +1617,6 @@ const PublicTournament = ({ slugOverride, clientSampleSlug }: { slugOverride?: s
           </motion.div>
         </div>
       )}
-      {styleOverrideCss && <style dangerouslySetInnerHTML={{ __html: styleOverrideCss }} />}
       {liveFontsHref && <link rel="stylesheet" href={liveFontsHref} />}
       {liveEditing && (tournament as any).id && (
         <LiveEditor
@@ -1627,7 +1626,8 @@ const PublicTournament = ({ slugOverride, clientSampleSlug }: { slugOverride?: s
           onOverridesChange={(next) => setTournament((prev) => (prev ? ({ ...(prev as any), site_style_overrides: next } as TournamentSite) : prev))}
         />
       )}
-      <style>{templateSectionCss(template)}</style>
+      <style>{templateSectionCss(template, { ...(pageColors.customBackground ? { background: pageColors.customBackground } : {}), ...(pageColors.customText ? { text: pageColors.customText } : {}) })}</style>
+      {styleOverrideCss && <style dangerouslySetInnerHTML={{ __html: styleOverrideCss }} />}
       {previewTemplate && (
         <div className="bg-amber-500 text-black text-center text-xs sm:text-sm font-semibold px-3 py-2">
           Template preview: {previewTemplate.name}. Nothing is applied or saved.

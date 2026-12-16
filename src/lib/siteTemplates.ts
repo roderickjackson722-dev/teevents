@@ -98,16 +98,30 @@ export function templateOrDefault(id: string | null | undefined): SiteTemplate {
 }
 
 /** Scoped section treatments below the hero (cream/dark/coral band). */
-export function templateSectionCss(t: SiteTemplate): string {
-  const s = `.tv-public[data-tv-tpl="${t.id}"]`;
+export function templateSectionCss(t: SiteTemplate, colors?: { background?: string; text?: string }): string {
+  const background = colors?.background ?? t.layout.pageBg;
+  const text = colors?.text;
+  const s = `.tv-public:where([data-tv-tpl="${t.id}"])`;
   switch (t.layout.sections) {
     case "cream":
-      return `${s} section:not(#hero){background-color:${t.layout.pageBg}!important}${s} section:not(#hero)[data-tv-band]{background-color:${t.colors.primary}!important}${s} section:not(#hero){padding-top:5rem;padding-bottom:5rem}`;
+      return `${s} section:not(#hero){background-color:${background}!important}${s} section:not(#hero)[data-tv-band]{background-color:${t.colors.primary}!important}${s} section:not(#hero){padding-top:5rem;padding-bottom:5rem}`;
     case "dark":
-      return `${s}{color:#e5e7eb}${s} section:not(#hero):not([data-tv-band]){background-color:${t.layout.pageBg}!important;color:#e5e7eb}${s} section:not(#hero):not([data-tv-band]) h2,${s} section:not(#hero):not([data-tv-band]) h3{color:#f3f4f6!important}${s} section:not(#hero):not([data-tv-band]) p{color:#c7cad1}${s} section:not(#hero) .bg-white{background-color:#23232d!important;border-color:#3a3a46!important;color:#e5e7eb}${s} footer{background-color:#0f0f14!important}`;
+      return `${s}{color:${text ?? "#e5e7eb"}}${s} section:not(#hero):not([data-tv-band]){background-color:${background}!important;color:${text ?? "#e5e7eb"}}${s} section:not(#hero):not([data-tv-band]) h2,${s} section:not(#hero):not([data-tv-band]) h3{color:${text ?? "#f3f4f6"}!important}${s} section:not(#hero):not([data-tv-band]) p{color:${text ?? "#c7cad1"}}${s} section:not(#hero) .bg-white{background-color:${colors?.background ?? "#23232d"}!important;border-color:#3a3a46!important;color:${text ?? "#e5e7eb"}}${s} footer{background-color:${colors?.background ?? "#0f0f14"}!important}`;
     case "summer-band":
       return `${s} #register{background-color:${t.colors.primary}!important}`;
     default:
       return "";
   }
+}
+
+/** White used to mean the template default; section_bg records an explicit choice, including white. */
+export function templatePageColors(t: SiteTemplate, background: string | null | undefined, text: string | null | undefined, overrides: { section_bg?: string; body_text?: string } = {}) {
+  const customBackground = overrides.section_bg ?? (background && background.toLowerCase() !== "#ffffff" ? background : undefined);
+  const customText = overrides.body_text ?? (text && text.toUpperCase() !== "#1F2937" ? text : undefined);
+  return {
+    background: customBackground ?? t.layout.pageBg,
+    text: customText ?? (t.layout.dark ? "#e5e7eb" : "#1F2937"),
+    ...(customBackground ? { customBackground } : {}),
+    ...(customText ? { customText } : {}),
+  };
 }

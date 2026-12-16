@@ -937,11 +937,6 @@ const RegistrationForm = ({ tournamentId, sectionTitle = "Registration", primary
                 Donation: +{formatCents(donationCents)}
               </span>
             )}
-            {totalDisplay && (
-              <span className="block text-xs mt-1 opacity-80 font-semibold">
-                Total: {totalDisplay}
-              </span>
-            )}
           </div>
         )}
 
@@ -1273,14 +1268,6 @@ const RegistrationForm = ({ tournamentId, sectionTitle = "Registration", primary
           </p>
         )}
 
-        {hasFee && (
-          <div className="space-y-1 text-sm" data-testid="registration-fee-summary">
-            <div className="flex justify-between"><span>Registration</span><span>{formatCents(totalWithDonationCents)}</span></div>
-            {(platformFeeCents > 0 || stripeFee > 0) && <div className="flex justify-between"><span>TeeVents platform fee {`${+(platformFeeRate * 100 / (feeSplit === "split" && coverFees ? 2 : 1)).toFixed(2)}%`}</span><span>{formatCents(platformFeeCents)}</span></div>}
-            {stripeFee > 0 && <div className="flex justify-between"><span>Stripe credit card processing fee 2.9% + $0.30</span><span>{formatCents(stripeFee)}</span></div>}
-            <div className="flex justify-between font-semibold"><span>Total</span><span>{formatCents(totalWithCoveredFees)}</span></div>
-          </div>
-        )}
         <Button
           type="submit"
           disabled={submitting || submitted}
@@ -1288,13 +1275,7 @@ const RegistrationForm = ({ tournamentId, sectionTitle = "Registration", primary
           style={{ backgroundColor: secondaryColor, color: primaryColor }}
         >
           {submitting && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
-          {hasFee
-            ? `${copy.tickets ? "Get Tickets & Pay" : copy.custom ? `Complete ${copy.label} & Pay` : "Register & Pay"} ${totalDisplay}`
-            : copy.custom
-              ? `${copy.complete}${allowGroup ? ` (${players.length} ${copy.tickets ? "tickets" : "attendees"})` : ""}`
-            : allowGroup
-              ? `Register Group (${players.length} player${players.length > 1 ? "s" : ""})`
-              : "Complete Registration"}
+          Register
         </Button>
       </form>
       </>}

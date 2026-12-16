@@ -32,6 +32,8 @@ import { NonprofitSettings } from "@/components/settings/NonprofitSettings";
 import { EmbedSettings } from "@/components/settings/EmbedSettings";
 import { ChangePasswordCard } from "@/components/settings/ChangePasswordCard";
 import { AccountEmailCard } from "@/components/settings/AccountEmailCard";
+import CustomSlugEditor from "@/components/CustomSlugEditor";
+import { Link2 } from "lucide-react";
 
 const REFUND_POLICY_PRESETS: { id: string; label: string; text: string }[] = [
   { id: "no_refunds", label: "No Refunds", text: "No refunds will be issued for this event, except in cases of full event cancellation." },
@@ -62,6 +64,9 @@ interface TournamentSettings {
   rain_date_policy: string;
   show_branding_badge: boolean;
   show_branding_footer: boolean;
+  slug: string | null;
+  custom_slug: string | null;
+  url_edit_count: number | null;
 }
 
 const Settings = () => {
@@ -85,7 +90,7 @@ const Settings = () => {
       setDisplayName(org.orgName || null);
       supabase
         .from("tournaments")
-        .select("id, title, scoring_format, pass_fees_to_participants, refund_policy_type, refund_policy, rain_date_policy_type, rain_date_policy, show_branding_badge, show_branding_footer")
+        .select("id, title, scoring_format, pass_fees_to_participants, refund_policy_type, refund_policy, rain_date_policy_type, rain_date_policy, show_branding_badge, show_branding_footer, slug, custom_slug, url_edit_count")
         .eq("organization_id", org.orgId)
         .order("created_at", { ascending: false })
         .then(({ data }) => setTournaments((data as any) || []));
@@ -320,6 +325,39 @@ const Settings = () => {
           </Link>
         </div>
       </motion.div>
+
+      {/* Tournament Page URL */}
+      {tournaments.length > 0 && (
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          id="page-url" className="bg-card rounded-lg border border-border p-6 scroll-mt-6"
+        >
+          <div className="flex items-center gap-3 mb-2">
+            <Link2 className="h-6 w-6 text-primary" />
+            <h2 className="text-lg font-display font-bold text-foreground">Tournament Page URL</h2>
+          </div>
+          <p className="text-sm text-muted-foreground mb-4">
+            Choose the web address for each tournament page. Links you've already shared keep working.
+          </p>
+          <div className="space-y-4">
+            {tournaments.map((t) => (
+              <div key={t.id} className="space-y-2">
+                {tournaments.length > 1 && <p className="font-semibold text-foreground text-sm">{t.title}</p>}
+                <CustomSlugEditor
+                  tournamentId={t.id}
+                  currentSlug={t.slug}
+                  customSlug={t.custom_slug || null}
+                  editCount={t.url_edit_count || 0}
+                  onSaved={(newSlug, newCount) =>
+                    setTournaments((prev) => prev.map((x) => x.id === t.id ? { ...x, custom_slug: newSlug, url_edit_count: newCount } : x))
+                  }
+                />
+              </div>
+            ))}
+          </div>
+        </motion.div>
+      )}
 
       {/* Payment & Fee Settings */}
       {tournaments.length > 0 && (

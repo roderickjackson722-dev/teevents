@@ -32,6 +32,7 @@ import { TeeventsFooter } from "@/components/TeeventsFooter";
 import { whiteLabelFrom } from "@/lib/whiteLabel";
 import { formatCents, formatMoney } from "@/lib/formatCurrency";
 import { tournamentSearchDescription } from "@/lib/serverMeta";
+import { heroImageStyle, parseHeroFraming } from "@/lib/heroFraming";
 
 
 interface PublicSponsor {
@@ -1717,10 +1718,7 @@ const PublicTournament = ({ slugOverride, clientSampleSlug }: { slugOverride?: s
       >
         {/* Background image — organizer chooses fill vs. show-whole-image and focal point */}
         {layout.hero !== "banner" && tournament.site_hero_image_url && (() => {
-          const fit = (tournament as any).site_hero_fit === "contain" ? "contain" : "cover";
-          const posKey = (tournament as any).site_hero_position || "center";
-          const objectPosition =
-            posKey === "top" ? "center top" : posKey === "bottom" ? "center bottom" : "center center";
+          const heroStyle = heroImageStyle(parseHeroFraming((tournament as any).site_hero_fit, (tournament as any).site_hero_position));
           // Backdrop also fills the letterbox gaps when mobile CSS switches the hero to show the whole image.
           const showBlurBackdrop = (tournament as any).site_hero_blur !== false;
           return (
@@ -1748,7 +1746,7 @@ const PublicTournament = ({ slugOverride, clientSampleSlug }: { slugOverride?: s
                 fetchPriority="high"
                 decoding="async"
                 className="tv-hero-main absolute inset-0 h-full w-full"
-                style={{ objectFit: fit, objectPosition }}
+                style={heroStyle}
               />
             </div>
           );

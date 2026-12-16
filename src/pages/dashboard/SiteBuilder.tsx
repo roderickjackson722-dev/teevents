@@ -45,6 +45,8 @@ import {
   type HoverEffect,
 } from "@/lib/siteDesign";
 import { DesignPreview } from "@/components/site-builder/DesignPreview";
+import { HeroFramingEditor } from "@/components/site-builder/HeroFramingEditor";
+import { heroImageStyle, heroLooksSoft, parseHeroFraming } from "@/lib/heroFraming";
 import { PageColorControls } from "@/components/site-builder/PageColorControls";
 import { Pencil } from "lucide-react";
 import { designSnapshot, pushDesignHistory, snapshotPatch, type DesignSnapshot } from "@/lib/siteStyleOverrides";
@@ -678,6 +680,9 @@ const SiteBuilder = ({ enterpriseEventId }: { enterpriseEventId?: string } = {})
     return <p className="text-muted-foreground">Tournament not found.</p>;
   }
 
+  const heroFraming = parseHeroFraming((settings as any).site_hero_fit, (settings as any).site_hero_position);
+  const heroSoft = !!heroDims && heroLooksSoft(heroFraming, heroDims.w);
+
   return (
     <div>
       {/* Header */}
@@ -959,75 +964,41 @@ const SiteBuilder = ({ enterpriseEventId }: { enterpriseEventId?: string } = {})
                     </span>
                   </label>
                   <p className="mt-2 text-xs text-muted-foreground">
-                    For a sharp background, upload at least 1920 × 1080 px (landscape). Small or
-                    portrait images get stretched and look blurry.
+                    Photos look best at 1920 × 1080 px or larger. Logos and smaller images stay sharp
+                    when you choose Show whole image and lower the Image Size below.
                   </p>
                   {heroDims && (
                     <p
-                      className={`mt-1 text-xs ${heroDims.w < 1600 ? "text-destructive font-medium" : "text-muted-foreground"}`}
+                      data-testid="hero-size-note"
+                      className={`mt-1 text-xs ${heroSoft ? "text-destructive font-medium" : "text-muted-foreground"}`}
                     >
                       Current image: {heroDims.w} × {heroDims.h} px
-                      {heroDims.w < 1600
-                        ? " — too small for a full-width background. Upload a larger file to remove the blur."
-                        : " — good resolution."}
+                      {heroSoft
+                        ? heroFraming.fit === "cover"
+                          ? " — small for a full-width background, so it is being stretched. Choose Show whole image and lower the Image Size to keep it sharp, or upload a larger file."
+                          : " — being shown larger than its real size. Lower the Image Size to keep it sharp."
+                        : " — sharp at this size."}
                     </p>
                   )}
                 </div>
               </div>
 
-              {/* Hero image framing */}
-              <div className="space-y-3 pt-2 border-t border-border">
-                <div>
-                  <Label className="text-sm">Image Fit</Label>
-                  <p className="text-xs text-muted-foreground mb-2">
-                    Choose whether the image fills the hero area or shows in full.
-                  </p>
-                  <div className="grid grid-cols-2 gap-2">
-                    {[
-                      { id: "cover", label: "Fill area", hint: "Crops edges, no gaps" },
-                      { id: "contain", label: "Show whole image", hint: "Nothing cropped" },
-                    ].map((opt) => {
-                      const active = ((settings as any).site_hero_fit ?? "cover") === opt.id;
-                      return (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          onClick={() => updateField("site_hero_fit" as any, opt.id)}
-                          className={`rounded-md border p-2 text-left transition-colors ${active ? "border-primary bg-primary/10" : "border-border hover:bg-muted"}`}
-                        >
-                          <span className="block text-sm font-medium text-foreground">{opt.label}</span>
-                          <span className="block text-xs text-muted-foreground">{opt.hint}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-<AdvancedSection label="Focal Point">
-                <div>
-                  <Label className="text-sm">Focal Point</Label>
-                  <p className="text-xs text-muted-foreground mb-2">
-                    Which part of the image stays visible when it's cropped on mobile.
-                  </p>
-                  <div className="grid grid-cols-3 gap-2">
-                    {["top", "center", "bottom"].map((pos) => {
-                      const active = ((settings as any).site_hero_position ?? "center") === pos;
-                      return (
-                        <button
-                          key={pos}
-                          type="button"
-                          onClick={() => updateField("site_hero_position" as any, pos)}
-                          className={`rounded-md border px-2 py-1.5 text-sm capitalize transition-colors ${active ? "border-primary bg-primary/10 font-medium" : "border-border hover:bg-muted"}`}
-                        >
-                          {pos}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-</AdvancedSection>
-
-                {((settings as any).site_hero_fit ?? "cover") === "contain" && (
+              {/* Hero image framing: fit, size and drag-to-position */}
+              {settings.site_hero_image_url && (
+                <HeroFramingEditor
+                  imageUrl={settings.site_hero_image_url}
+                  fit={(settings as any).site_hero_fit}
+                  position={(settings as any).site_hero_position}
+                  blur={!!(settings as any).site_hero_blur}
+                  opacity={settings.site_hero_opacity ?? 100}
+                  backgroundColor={settings.site_primary_color || "#1a5c38"}
+                  natural={heroDims}
+                  onFitChange={(v) => updateField("site_hero_fit" as any, v)}
+                  onPositionChange={(v) => updateField("site_hero_position" as any, v)}
+                />
+              )}
+              <div>
+                {heroFraming.fit === "contain" && (
                   <label className="flex items-start gap-2">
                     <input
                       type="checkbox"
@@ -1067,7 +1038,7 @@ const SiteBuilder = ({ enterpriseEventId }: { enterpriseEventId?: string } = {})
                 >
                   {settings.site_hero_image_url && (
                     <div className="absolute inset-0" style={{ opacity: (settings.site_hero_opacity ?? 100) / 100 }}>
-                      {((settings as any).site_hero_fit ?? "cover") === "contain" &&
+                      {heroFraming.fit === "contain" &&
                         !!(settings as any).site_hero_blur && (
                           <img
                             src={settings.site_hero_image_url}
@@ -1081,15 +1052,7 @@ const SiteBuilder = ({ enterpriseEventId }: { enterpriseEventId?: string } = {})
                         alt=""
                         aria-hidden="true"
                         className="absolute inset-0 h-full w-full"
-                        style={{
-                          objectFit: ((settings as any).site_hero_fit ?? "cover") === "contain" ? "contain" : "cover",
-                          objectPosition:
-                            ((settings as any).site_hero_position ?? "center") === "top"
-                              ? "center top"
-                              : ((settings as any).site_hero_position ?? "center") === "bottom"
-                                ? "center bottom"
-                                : "center center",
-                        }}
+                        style={heroImageStyle(heroFraming)}
                       />
                     </div>
                   )}
@@ -1934,6 +1897,8 @@ const SiteBuilder = ({ enterpriseEventId }: { enterpriseEventId?: string } = {})
               logoUrl={settings.site_logo_url}
               heroImageUrl={settings.site_hero_image_url}
               heroOpacity={settings.site_hero_opacity ?? 100}
+              heroFit={(settings as any).site_hero_fit}
+              heroPosition={(settings as any).site_hero_position}
               title={settings.site_hero_title || settings.title}
               subtitle={settings.site_hero_subtitle || ""}
               fontFamily={settings.site_font_family || "Inter"}
@@ -2055,9 +2020,9 @@ const SiteBuilder = ({ enterpriseEventId }: { enterpriseEventId?: string } = {})
         imageSrc={pendingFileSrc}
         defaultAspect={cropAspect}
         title={pendingType === "logo" ? "Crop Tournament Logo" : "Crop Hero Background"}
-        outputMime={pendingType === "logo" ? "image/png" : "image/jpeg"}
+        outputMime={pendingType === "logo" || pendingFileSrc?.startsWith("data:image/png") ? "image/png" : "image/jpeg"}
         quality={0.95}
-        minOutputWidth={pendingType === "logo" ? 1024 : 1920}
+        minOutputWidth={pendingType === "logo" ? 1024 : 1}
         onCropped={(file) => handleFileUpload(file, pendingType)}
       />
       <StickySaveBar onSave={() => {}} />

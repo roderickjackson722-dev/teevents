@@ -1,10 +1,13 @@
 import { fontStack, POSITION_CLASS, FLEX_JUSTIFY, type Position, type HoverEffect } from "@/lib/siteDesign";
+import { heroImageStyle, parseHeroFraming } from "@/lib/heroFraming";
 
 interface DesignPreviewProps {
   showLogo: boolean;
   logoUrl: string | null;
   heroImageUrl: string | null;
   heroOpacity: number;
+  heroFit?: string | null;
+  heroPosition?: string | null;
   title: string;
   subtitle: string;
   fontFamily: string;
@@ -44,13 +47,15 @@ export function DesignPreview(p: DesignPreviewProps) {
       {/* Hero block — mirrors PublicTournament hero structure */}
       <div className="relative h-72" style={{ backgroundColor: p.primaryColor }}>
         {p.heroImageUrl && (
-          <div
-            className="absolute inset-0 bg-cover bg-center"
-            style={{
-              backgroundImage: `url(${p.heroImageUrl})`,
-              opacity: p.heroOpacity / 100,
-            }}
-          />
+          <div className="absolute inset-0 overflow-hidden" style={{ opacity: p.heroOpacity / 100 }}>
+            <img
+              src={p.heroImageUrl}
+              alt=""
+              aria-hidden="true"
+              className="absolute inset-0 h-full w-full"
+              style={heroImageStyle(parseHeroFraming(p.heroFit, p.heroPosition))}
+            />
+          </div>
         )}
         <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-transparent to-black/40" />
 

@@ -6,3 +6,4 @@
 
 - Event Details owns description/schedule rich-text editing; Event Page Editor content remains a read-only summary so its edit link has one authoritative destination.
 - Leaderboard design saves merge only locally changed fields into the latest saved design; sponsor_display_mode belongs to Sponsored by so independent card saves cannot revert its choice.
+- Hero background size and free position are encoded in the existing `site_hero_fit` ("contain:60") and `site_hero_position` ("30% 75%") text columns and read only through `src/lib/heroFraming.ts` by the editor and the public page, so no schema change is needed and events saved with the original values render unchanged.

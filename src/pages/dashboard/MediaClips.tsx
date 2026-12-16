@@ -238,10 +238,12 @@ export default function MediaClipsPage({ embeddedTournamentId, embeddedOrgId }: 
   };
 
   const remove = async (id: string) => {
-    if (!confirm("Delete this clip?")) return;
+    if (!confirm("Delete this clip? This can't be undone.")) return false;
     const { error } = await (supabase as any).from("media_clips").delete().eq("id", id);
-    if (error) toast({ title: "Delete failed", description: error.message, variant: "destructive" });
-    else refresh();
+    if (error) { toast({ title: "Delete failed", description: error.message, variant: "destructive" }); return false; }
+    toast({ title: "Clip deleted" });
+    refresh();
+    return true;
   };
 
   return (
@@ -287,16 +289,14 @@ export default function MediaClipsPage({ embeddedTournamentId, embeddedOrgId }: 
                 )}
               </div>
               <div className="p-3 space-y-2">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <p className="font-medium">{c.title}</p>
-                    <p className="text-xs text-muted-foreground truncate">{c.video_url}</p>
-                  </div>
-                  <div className="flex gap-1">
-                    <Button size="icon" variant="ghost" onClick={() => setPreviewing(c)} title="Preview"><Play className="w-4 h-4" /></Button>
-                    <Button size="icon" variant="ghost" onClick={() => openEditor(c)}><Pencil className="w-4 h-4" /></Button>
-                    <Button size="icon" variant="ghost" onClick={() => remove(c.id)}><Trash2 className="w-4 h-4" /></Button>
-                  </div>
+                <div className="min-w-0">
+                  <p className="font-medium break-words">{c.title}</p>
+                  <p className="text-xs text-muted-foreground truncate">{c.video_url}</p>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  <Button size="sm" variant="outline" onClick={() => setPreviewing(c)}><Play className="w-3.5 h-3.5 mr-1" /> Preview</Button>
+                  <Button size="sm" variant="outline" onClick={() => openEditor(c)}><Pencil className="w-3.5 h-3.5 mr-1" /> Edit</Button>
+                  <Button size="sm" variant="outline" className="text-destructive hover:text-destructive" onClick={() => remove(c.id)}><Trash2 className="w-3.5 h-3.5 mr-1" /> Delete</Button>
                 </div>
                 {!c.is_active && <span className="text-xs px-2 py-0.5 rounded bg-muted">Hidden</span>}
                 {c.id === bg.clipId && c.is_active && <span className="text-xs px-2 py-0.5 rounded bg-secondary text-secondary-foreground">Plays in the background</span>}
@@ -390,7 +390,13 @@ export default function MediaClipsPage({ embeddedTournamentId, embeddedOrgId }: 
               </div>
             </div>
           )}
-          <DialogFooter>
+          <DialogFooter className="gap-2">
+            {editing?.id && (
+              <Button variant="outline" className="sm:mr-auto text-destructive hover:text-destructive"
+                onClick={async () => { if (editing?.id && await remove(editing.id)) setEditing(null); }}>
+                <Trash2 className="w-4 h-4 mr-1" /> Delete clip
+              </Button>
+            )}
             <Button variant="outline" onClick={() => setEditing(null)}>Cancel</Button>
             {editing?.video_url && (
               <Button variant="secondary" onClick={() => setPreviewing({ ...(editing as Clip) })}>

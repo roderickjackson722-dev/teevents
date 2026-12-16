@@ -30,3 +30,25 @@ describe("design undo history", () => {
     expect(h).toHaveLength(MAX_DESIGN_HISTORY);
   });
 });
+
+describe("logo size", () => {
+  it("is the original size unless the organizer changes it", async () => {
+    const { logoScale, logoSizeStyle } = await import("./siteStyleOverrides");
+    expect(logoScale({})).toBe(100);
+    expect(logoScale(null)).toBe(100);
+    expect(logoSizeStyle(100, 12, -4)).toEqual({ transform: "translate(12px, -4px)" });
+  });
+  it("saves a size beside the other design choices and stays within 50% to 300%", async () => {
+    const { cleanOverrides, logoScale, withLogoScale } = await import("./siteStyleOverrides");
+    const next = withLogoScale({ nav_bg: "#112233" }, 180);
+    expect(next).toEqual({ nav_bg: "#112233", logo_scale: 180 });
+    expect(cleanOverrides(next).logo_scale).toBe(180);
+    expect(logoScale(withLogoScale({}, 900))).toBe(300);
+    expect(logoScale(withLogoScale({}, 10))).toBe(50);
+    expect(withLogoScale(next, 100)).toEqual({ nav_bg: "#112233" });
+  });
+  it("keeps a nudge the same distance when the logo is enlarged", async () => {
+    const { logoSizeStyle } = await import("./siteStyleOverrides");
+    expect(logoSizeStyle(200, 40, 10)).toEqual({ zoom: 2, transform: "translate(20px, 5px)" });
+  });
+});

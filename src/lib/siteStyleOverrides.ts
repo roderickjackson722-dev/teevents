@@ -4,7 +4,7 @@
 
 import { cleanElementEdits, elementEditsToCss, type ElementEdits } from "./liveEdits";
 
-export type StyleOverrides = Partial<Record<StyleAreaKey, string>> & { elements?: ElementEdits };
+export type StyleOverrides = Partial<Record<StyleAreaKey, string>> & { elements?: ElementEdits; logo_scale?: number };
 
 export type StyleAreaKey =
   | "nav_bg" | "nav_text"
@@ -79,7 +79,38 @@ export function cleanOverrides(raw: unknown): StyleOverrides {
   }
   const elements = cleanElementEdits((raw as Record<string, unknown>).elements);
   if (Object.keys(elements).length) out.elements = elements;
+  const scale = logoScale(raw);
+  if (scale !== 100) out.logo_scale = scale;
   return out;
+}
+
+// ---------- Logo size ----------
+
+export const LOGO_SCALE_MIN = 50;
+export const LOGO_SCALE_MAX = 300;
+
+/** Logo size on the public page in percent; 100 (the default) is the original size. */
+export function logoScale(raw: unknown): number {
+  const v = raw && typeof raw === "object" && !Array.isArray(raw) ? Number((raw as Record<string, unknown>).logo_scale) : NaN;
+  if (!Number.isFinite(v)) return 100;
+  return Math.min(LOGO_SCALE_MAX, Math.max(LOGO_SCALE_MIN, Math.round(v)));
+}
+
+/** Overrides with the logo size set; every other design choice is kept. */
+export function withLogoScale(raw: unknown, scale: number): StyleOverrides {
+  const { logo_scale: _drop, ...rest } = cleanOverrides(raw);
+  const next = logoScale({ logo_scale: scale });
+  return next === 100 ? rest : { ...rest, logo_scale: next };
+}
+
+/**
+ * Inline style that sizes a logo and keeps its saved nudge in real pixels.
+ * At 100% this is exactly the nudge-only style used before sizes existed.
+ */
+export function logoSizeStyle(scale: number, offsetX = 0, offsetY = 0): { zoom?: number; transform: string } {
+  const z = scale / 100;
+  if (z === 1) return { transform: `translate(${offsetX}px, ${offsetY}px)` };
+  return { zoom: z, transform: `translate(${offsetX / z}px, ${offsetY / z}px)` };
 }
 
 const S = ".tv-public";

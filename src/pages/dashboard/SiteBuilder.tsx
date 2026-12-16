@@ -49,7 +49,7 @@ import { HeroFramingEditor } from "@/components/site-builder/HeroFramingEditor";
 import { heroImageStyle, heroLooksSoft, parseHeroFraming } from "@/lib/heroFraming";
 import { PageColorControls } from "@/components/site-builder/PageColorControls";
 import { Pencil } from "lucide-react";
-import { designSnapshot, pushDesignHistory, snapshotPatch, type DesignSnapshot } from "@/lib/siteStyleOverrides";
+import { designSnapshot, pushDesignHistory, snapshotPatch, logoScale, withLogoScale, LOGO_SCALE_MIN, LOGO_SCALE_MAX, type DesignSnapshot } from "@/lib/siteStyleOverrides";
 import { Wand2, EyeOff } from "lucide-react";
 import { US_STATES } from "@/lib/usStates";
 import { PublicTabsManager } from "@/components/site-builder/PublicTabsManager";
@@ -838,6 +838,31 @@ const SiteBuilder = ({ enterpriseEventId }: { enterpriseEventId?: string } = {})
                   Background removal runs in your browser and works best on logos with a solid background.
                 </p>
 
+                {/* Logo size */}
+                {settings.site_logo_url && (
+                  <div className="mt-4 p-3 rounded-md border border-border bg-muted/30">
+                    <div className="flex items-center justify-between">
+                      <Label className="text-xs">Logo size</Label>
+                      <span className="text-xs font-mono text-muted-foreground" data-testid="logo-size-value">
+                        {logoScale((settings as any).site_style_overrides)}%
+                      </span>
+                    </div>
+                    <Slider
+                      data-testid="logo-size-slider"
+                      value={[logoScale((settings as any).site_style_overrides)]}
+                      min={LOGO_SCALE_MIN}
+                      max={LOGO_SCALE_MAX}
+                      step={5}
+                      onValueChange={(v) =>
+                        updateFields({ site_style_overrides: withLogoScale((settings as any).site_style_overrides, v[0] ?? 100) })
+                      }
+                      className="mt-2"
+                    />
+                    <p className="text-[11px] text-muted-foreground mt-2">
+                      Slide right to make the logo larger on your event page. 100% = original size.
+                    </p>
+                  </div>
+                )}
                 {/* Logo Nudge sliders */}
                 {settings.site_logo_url && (
                   <div className="mt-4 grid sm:grid-cols-2 gap-4 p-3 rounded-md border border-border bg-muted/30">
@@ -1895,6 +1920,7 @@ const SiteBuilder = ({ enterpriseEventId }: { enterpriseEventId?: string } = {})
             <DesignPreview
               showLogo={settings.site_show_logo ?? true}
               logoUrl={settings.site_logo_url}
+              logoScale={logoScale((settings as any).site_style_overrides)}
               heroImageUrl={settings.site_hero_image_url}
               heroOpacity={settings.site_hero_opacity ?? 100}
               heroFit={(settings as any).site_hero_fit}

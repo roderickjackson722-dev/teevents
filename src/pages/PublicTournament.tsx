@@ -1,4 +1,4 @@
-import { overridesToCss, cleanOverrides } from "@/lib/siteStyleOverrides";
+import { overridesToCss, cleanOverrides, logoScale, logoSizeStyle } from "@/lib/siteStyleOverrides";
 import { applyContentEdits, googleFontsHref } from "@/lib/liveEdits";
 import { LiveEditor } from "@/components/site-builder/LiveEditor";
 import { getTemplateById, templateOrDefault, templateSectionCss } from "@/lib/siteTemplates";
@@ -804,6 +804,10 @@ const PublicTournament = ({ slugOverride, clientSampleSlug }: { slugOverride?: s
   const showLogo = tournament.site_show_logo !== false;
   const textColor = layout.dark && (!tournament.site_text_color || tournament.site_text_color.toUpperCase() === "#1F2937") ? "#e5e7eb" : tournament.site_text_color || "#1F2937";
   const styleOverrideCss = overridesToCss((tournament as any).site_style_overrides);
+  // Organizer-chosen logo size; 100 keeps the original size and nudge style.
+  const logoPercent = logoScale((tournament as any).site_style_overrides);
+  const logoStyle = logoSizeStyle(logoPercent, tournament.site_logo_offset_x ?? 0, tournament.site_logo_offset_y ?? 0) as CSSProperties;
+  const navLogoStyle: CSSProperties = logoPercent === 100 ? {} : { zoom: logoPercent / 100 };
   const liveFontsHref = googleFontsHref(liveElementEdits);
   const savedBg = (tournament.site_background_color || "").toLowerCase();
   const pageBg = savedBg && savedBg !== "#ffffff" && !previewTemplate ? tournament.site_background_color! : layout.pageBg;
@@ -1632,7 +1636,7 @@ const PublicTournament = ({ slugOverride, clientSampleSlug }: { slugOverride?: s
       {/* Logo above the menu (Centered Photo Hero) or alone at the top (Bright Summer) */}
       {(layout.logo === "above-nav-center" || layout.logo === "top-center") && showLogo && tournament.site_logo_url && (
         <div data-tv="top-logo" className="flex justify-center px-4 py-4" style={{ backgroundColor: layout.logo === "top-center" ? pageBg : primary }}>
-          {renderLogo(tournament.site_logo_url, heroTitle, "object-contain h-16 sm:h-20 w-auto max-w-[240px]", { transform: `translate(${tournament.site_logo_offset_x ?? 0}px, ${tournament.site_logo_offset_y ?? 0}px)` })}
+          {renderLogo(tournament.site_logo_url, heroTitle, "object-contain h-16 sm:h-20 w-auto max-w-[240px]", logoStyle)}
         </div>
       )}
       {/* ===== TOP NAVIGATION BAR ===== */}
@@ -1641,10 +1645,10 @@ const PublicTournament = ({ slugOverride, clientSampleSlug }: { slugOverride?: s
         className={`${layout.nav === "none" ? "hidden" : layout.nav === "sticky" ? "sticky top-0" : "relative"} left-0 right-0 z-50 backdrop-blur-sm border-b`}
         style={{ background: style.navBg, borderColor: style.navBorder }}
       >
-        <div className="max-w-7xl mx-auto flex items-center justify-between h-14 px-4 gap-3">
+        <div className={`max-w-7xl mx-auto flex items-center justify-between px-4 gap-3 ${layout.logo === "nav-left" && logoPercent > 100 ? "min-h-14 py-1.5" : "h-14"}`}>
           {layout.logo === "nav-left" && showLogo && tournament.site_logo_url && (
             <div className="shrink-0 flex items-center">
-              {renderLogo(tournament.site_logo_url, heroTitle, "object-contain h-10 w-auto max-w-[140px]")}
+              {renderLogo(tournament.site_logo_url, heroTitle, "object-contain h-10 w-auto max-w-[140px]", navLogoStyle)}
             </div>
           )}
 
@@ -1776,7 +1780,7 @@ const PublicTournament = ({ slugOverride, clientSampleSlug }: { slugOverride?: s
                 tournament.site_logo_url,
                 heroTitle,
                 "object-contain h-20 w-auto max-w-[200px]",
-                { transform: `translate(${tournament.site_logo_offset_x ?? 0}px, ${tournament.site_logo_offset_y ?? 0}px)` },
+                logoStyle,
               )}
             </div>
           )}

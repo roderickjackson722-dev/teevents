@@ -1,9 +1,11 @@
 import { fontStack, POSITION_CLASS, FLEX_JUSTIFY, type Position, type HoverEffect } from "@/lib/siteDesign";
 import { heroImageStyle, parseHeroFraming } from "@/lib/heroFraming";
+import { logoSizeStyle } from "@/lib/siteStyleOverrides";
 
 interface DesignPreviewProps {
   showLogo: boolean;
   logoUrl: string | null;
+  logoScale?: number;
   heroImageUrl: string | null;
   heroOpacity: number;
   heroFit?: string | null;
@@ -66,9 +68,7 @@ export function DesignPreview(p: DesignPreviewProps) {
                 src={p.logoUrl}
                 alt=""
                 className="h-10 w-auto object-contain mb-1 transition-transform"
-                style={{
-                  transform: `translate(${(p.logoOffsetX ?? 0) * 0.45}px, ${(p.logoOffsetY ?? 0) * 0.45}px)`,
-                }}
+                style={logoSizeStyle(p.logoScale ?? 100, (p.logoOffsetX ?? 0) * 0.45, (p.logoOffsetY ?? 0) * 0.45)}
               />
             </div>
           )}

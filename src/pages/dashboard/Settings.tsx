@@ -33,6 +33,7 @@ import { EmbedSettings } from "@/components/settings/EmbedSettings";
 import { ChangePasswordCard } from "@/components/settings/ChangePasswordCard";
 import { AccountEmailCard } from "@/components/settings/AccountEmailCard";
 import CustomSlugEditor from "@/components/CustomSlugEditor";
+import { useTournamentIdParam } from "@/hooks/useTournamentIdParam";
 import { Link2 } from "lucide-react";
 
 const REFUND_POLICY_PRESETS: { id: string; label: string; text: string }[] = [
@@ -72,6 +73,7 @@ interface TournamentSettings {
 const Settings = () => {
   const { org } = useOrgContext();
   const { demoGuard } = useDemoMode();
+  const [selectedTournamentId, setSelectedTournamentId] = useTournamentIdParam();
   const [tournaments, setTournaments] = useState<TournamentSettings[]>([]);
   const [formatEdits, setFormatEdits] = useState<Record<string, string>>({});
   const [savingFormat, setSavingFormat] = useState<string | null>(null);
@@ -261,6 +263,8 @@ const Settings = () => {
     );
   };
 
+  const urlTournament = tournaments.find((t) => t.id === selectedTournamentId) ?? tournaments[0];
+
   return (
     <div className="space-y-6">
       <div className="mb-8">
@@ -340,10 +344,20 @@ const Settings = () => {
           <p className="text-sm text-muted-foreground mb-4">
             Choose the web address for each tournament page. Links you've already shared keep working.
           </p>
+          {tournaments.length > 1 && (
+            <div className="mb-4 max-w-md">
+              <Label className="text-sm">Tournament</Label>
+              <Select value={urlTournament?.id} onValueChange={setSelectedTournamentId}>
+                <SelectTrigger className="mt-1.5" aria-label="Tournament for page URL"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {tournaments.map((t) => <SelectItem key={t.id} value={t.id}>{t.title}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
           <div className="space-y-4">
-            {tournaments.map((t) => (
-              <div key={t.id} className="space-y-2">
-                {tournaments.length > 1 && <p className="font-semibold text-foreground text-sm">{t.title}</p>}
+            {urlTournament && [urlTournament].map((t) => (
+              <div key={t.id}>
                 <CustomSlugEditor
                   tournamentId={t.id}
                   currentSlug={t.slug}

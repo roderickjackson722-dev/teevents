@@ -1772,15 +1772,6 @@ const PublicTournament = ({ slugOverride, clientSampleSlug }: { slugOverride?: s
         })()}
 
 
-        {bgVideo && (
-          <button
-            type="button"
-            onClick={() => setBgVideoPlaying((p) => !p)}
-            className="absolute bottom-3 right-3 z-20 rounded-full bg-black/60 px-3 py-1.5 text-xs font-semibold text-white hover:bg-black/80"
-          >
-            {bgVideoPlaying ? "Pause video" : "Play video"}
-          </button>
-        )}
         {/* Overlay */}
         {bgVideo && layout.hero === "banner" && <div className="absolute inset-0 bg-black/45" />}
         {(layout.hero === "photo" || layout.hero === "framed") && (

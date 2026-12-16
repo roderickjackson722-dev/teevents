@@ -10,3 +10,6 @@
 - Logo size is `logo_scale` (percent) inside the existing `site_style_overrides` JSON, read and written only through `logoScale`/`withLogoScale` in `siteStyleOverrides.ts`, so it reaches sample links, Undo and Reset with the other design choices and needs no schema change.
 
 - Template page colors use existing background/text fields plus section_bg/body_text overrides to distinguish explicit white/default text from legacy defaults; shared templatePageColors/templateSectionCss keep editor and public pages consistent without changing untouched event themes.
+
+- `site_style_overrides` has three writers (Event Page Editor save, on-page LiveEditor, Media Clips background choice); each re-reads the latest saved JSON and changes only its own part (`mergeSavedOverrides`, `withElements`, `withBackgroundClip`), so an open tab never restores an older design. A dashboard hero/logo upload clears an older on-page `src` swap for that image.
+- The background video is a media clip id in `site_style_overrides.background_clip` (`background_clip_link: false` hides it from the Media section); it plays muted behind the hero with a visitor pause control and no schema change.

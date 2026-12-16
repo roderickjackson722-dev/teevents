@@ -4,7 +4,7 @@
 
 import { cleanElementEdits, elementEditsToCss, type ElementEdits } from "./liveEdits";
 
-export type StyleOverrides = Partial<Record<StyleAreaKey, string>> & { elements?: ElementEdits; logo_scale?: number };
+export type StyleOverrides = Partial<Record<StyleAreaKey, string>> & { elements?: ElementEdits; logo_scale?: number; background_clip?: string; background_clip_link?: false };
 
 export type StyleAreaKey =
   | "nav_bg" | "nav_text"
@@ -81,7 +81,65 @@ export function cleanOverrides(raw: unknown): StyleOverrides {
   if (Object.keys(elements).length) out.elements = elements;
   const scale = logoScale(raw);
   if (scale !== 100) out.logo_scale = scale;
+  const bg = backgroundClip(raw);
+  if (bg.clipId) { out.background_clip = bg.clipId; if (!bg.keepLink) out.background_clip_link = false; }
   return out;
+}
+
+// ---------- Background video ----------
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** The media clip that plays behind the top banner, and whether it also stays in the Media section. */
+export function backgroundClip(raw: unknown): { clipId: string | null; keepLink: boolean } {
+  const r = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
+  const id = typeof r.background_clip === "string" && UUID.test(r.background_clip) ? r.background_clip : null;
+  return { clipId: id, keepLink: !id || r.background_clip_link !== false };
+}
+
+/** Overrides with the background clip set (null turns it off); every other design choice is kept. */
+export function withBackgroundClip(raw: unknown, clipId: string | null, keepLink = true): StyleOverrides {
+  const { background_clip: _a, background_clip_link: _b, ...rest } = cleanOverrides(raw);
+  if (!clipId || !UUID.test(clipId)) return rest;
+  return keepLink ? { ...rest, background_clip: clipId } : { ...rest, background_clip: clipId, background_clip_link: false };
+}
+
+// ---------- Saving from two places ----------
+
+/** Latest saved overrides with only the click-to-edit changes replaced (the on-page editor's save). */
+export function withElements(latest: unknown, elements: ElementEdits | undefined): StyleOverrides {
+  const { elements: _drop, ...rest } = cleanOverrides(latest);
+  const clean = cleanElementEdits(elements);
+  return Object.keys(clean).length ? { ...rest, elements: clean } : rest;
+}
+
+const OWNED_ELSEWHERE = ["elements", "background_clip", "background_clip_link"] as const;
+const IMAGE_ANCHORS = { hero: ['[data-tv="hero-photo"]'], logo: ['[data-tv="top-logo"]', '[data-tv="nav"]'] };
+
+/**
+ * Overrides for a dashboard save. Parts the dashboard did not change since it
+ * loaded (on-page edits, background video) come from the latest saved copy, so
+ * an open dashboard tab never puts an older version back. A newly uploaded
+ * background image or logo also clears an older on-page picture swap for it.
+ */
+export function mergeSavedOverrides(local: unknown, loaded: unknown, latest: unknown, replaced: { hero?: boolean; logo?: boolean } = {}): StyleOverrides {
+  const mine = cleanOverrides(local), base = cleanOverrides(loaded), now = cleanOverrides(latest);
+  const out = { ...mine } as Record<string, unknown>;
+  for (const k of OWNED_ELSEWHERE) {
+    if (JSON.stringify(mine[k]) !== JSON.stringify(base[k])) continue;
+    if (now[k] === undefined) delete out[k]; else out[k] = now[k];
+  }
+  const anchors = [...(replaced.hero ? IMAGE_ANCHORS.hero : []), ...(replaced.logo ? IMAGE_ANCHORS.logo : [])];
+  if (anchors.length && out.elements) {
+    const next: ElementEdits = {};
+    for (const [sel, edit] of Object.entries(out.elements as ElementEdits)) {
+      if (!edit.src || !anchors.some((a) => sel.startsWith(a))) { next[sel] = edit; continue; }
+      const { src: _old, ...rest } = edit;
+      if (Object.keys(rest).length) next[sel] = rest;
+    }
+    if (Object.keys(next).length) out.elements = next; else delete out.elements;
+  }
+  return cleanOverrides(out);
 }
 
 // ---------- Logo size ----------

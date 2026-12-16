@@ -1,4 +1,6 @@
-import { overridesToCss, cleanOverrides, logoScale, logoSizeStyle } from "@/lib/siteStyleOverrides";
+import { overridesToCss, cleanOverrides, logoScale, logoSizeStyle, backgroundClip } from "@/lib/siteStyleOverrides";
+import { backgroundVideoSource } from "@/lib/backgroundClip";
+import { HeroBackgroundVideo } from "@/components/site-builder/HeroBackgroundVideo";
 import { applyContentEdits, googleFontsHref } from "@/lib/liveEdits";
 import { LiveEditor } from "@/components/site-builder/LiveEditor";
 import { getTemplateById, templateOrDefault, templateSectionCss, templatePageColors } from "@/lib/siteTemplates";
@@ -217,8 +219,11 @@ const PublicTournament = ({ slugOverride, clientSampleSlug }: { slugOverride?: s
 
    const [auctionItems, setAuctionItems] = useState<AuctionItem[]>([]);
    const [photos, setPhotos] = useState<Photo[]>([]);
-   const [mediaClips, setMediaClips] = useState<Array<{ id: string; title: string; description: string | null; video_url: string; thumbnail_url: string | null }>>([]);
+   const [allMediaClips, setMediaClips] = useState<Array<{ id: string; title: string; description: string | null; video_url: string; thumbnail_url: string | null }>>([]);
    const [mediaClipOpen, setMediaClipOpen] = useState<string | null>(null);
+  // Background video starts on its own unless the visitor's device asks for less motion.
+  const [bgVideoPlaying, setBgVideoPlaying] = useState(false);
+  useEffect(() => { setBgVideoPlaying(!window.matchMedia("(prefers-reduced-motion: reduce)").matches); }, []);
    const [volunteerRoles, setVolunteerRoles] = useState<VolunteerRole[]>([]);
    const [surveyQuestions, setSurveyQuestions] = useState<SurveyQuestion[]>([]);
    const [regFields, setRegFields] = useState<RegFieldPublic[]>([]);
@@ -854,6 +859,12 @@ const PublicTournament = ({ slugOverride, clientSampleSlug }: { slugOverride?: s
     !!(tournament as any).org_contact_phone ||
     !!(tournament as any).org_address ||
     customOrgSections.some((s) => (s.title?.trim() || s.content?.trim()));
+
+  // One clip can play silently behind the top banner; the organizer chooses whether it also stays below to watch in full.
+  const bgChoice = backgroundClip((tournament as any).site_style_overrides);
+  const bgClip = bgChoice.clipId ? allMediaClips.find((c) => c.id === bgChoice.clipId) ?? null : null;
+  const bgVideo = bgClip ? backgroundVideoSource(bgClip.video_url) : null;
+  const mediaClips = bgVideo && !bgChoice.keepLink ? allMediaClips.filter((c) => c.id !== bgClip?.id) : allMediaClips;
 
   const tabHasData: Record<PublicTabKey, boolean> = {
     about_event: !!(tournament as any).description_html?.replace(/<[^>]*>/g, "").trim() || !!tournament.description,
@@ -1721,7 +1732,7 @@ const PublicTournament = ({ slugOverride, clientSampleSlug }: { slugOverride?: s
         }}
       >
         {/* Background image — organizer chooses fill vs. show-whole-image and focal point */}
-        {layout.hero !== "banner" && tournament.site_hero_image_url && (() => {
+        {(bgVideo || (layout.hero !== "banner" && tournament.site_hero_image_url)) && (() => {
           const heroStyle = heroImageStyle(parseHeroFraming((tournament as any).site_hero_fit, (tournament as any).site_hero_position));
           // Backdrop also fills the letterbox gaps when mobile CSS switches the hero to show the whole image.
           const showBlurBackdrop = (tournament as any).site_hero_blur !== false;
@@ -1736,28 +1747,42 @@ const PublicTournament = ({ slugOverride, clientSampleSlug }: { slugOverride?: s
               }`}
               style={{ opacity: (tournament.site_hero_opacity ?? 100) / 100, borderColor: layout.hero === "dark-split" ? secondary : undefined }}
             >
+              {bgVideo ? (
+                <HeroBackgroundVideo source={bgVideo} poster={tournament.site_hero_image_url || bgClip?.thumbnail_url || null} playing={bgVideoPlaying} />
+              ) : (<>
               {showBlurBackdrop && (
                 <img
-                  src={tournament.site_hero_image_url}
+                  src={tournament.site_hero_image_url!}
                   alt=""
                   aria-hidden="true"
                   className="absolute inset-0 h-full w-full object-cover scale-110 blur-2xl"
                 />
               )}
               <img
-                src={tournament.site_hero_image_url}
+                src={tournament.site_hero_image_url!}
                 alt={heroTitle}
                 fetchPriority="high"
                 decoding="async"
                 className="tv-hero-main absolute inset-0 h-full w-full"
                 style={heroStyle}
               />
+              </>)}
             </div>
           );
         })()}
 
 
+        {bgVideo && (
+          <button
+            type="button"
+            onClick={() => setBgVideoPlaying((p) => !p)}
+            className="absolute bottom-3 right-3 z-20 rounded-full bg-black/60 px-3 py-1.5 text-xs font-semibold text-white hover:bg-black/80"
+          >
+            {bgVideoPlaying ? "Pause video" : "Play video"}
+          </button>
+        )}
         {/* Overlay */}
+        {bgVideo && layout.hero === "banner" && <div className="absolute inset-0 bg-black/45" />}
         {(layout.hero === "photo" || layout.hero === "framed") && (
           <div className={`absolute ${layout.hero === "framed" ? "inset-3 sm:inset-6 rounded-[2rem]" : "inset-0"}`} style={{ background: style.heroOverlay }} />
         )}

@@ -12,6 +12,8 @@ import { toast } from "@/hooks/use-toast";
 import { Trash2, Pencil, Plus, Play, Upload, Image as ImageIcon, Wand2 } from "lucide-react";
 import { TabTitleInput } from "@/components/dashboard/TabTitleInput";
 import { pickTournamentId } from "@/hooks/useTournamentIdParam";
+import { backgroundClip, withBackgroundClip } from "@/lib/siteStyleOverrides";
+import { backgroundVideoSource } from "@/lib/backgroundClip";
 
 interface Clip {
   id: string;
@@ -87,6 +89,13 @@ export default function MediaClipsPage({ embeddedTournamentId, embeddedOrgId }: 
   const [clips, setClips] = useState<Clip[]>([]);
   const [loading, setLoading] = useState(false);
   const [editing, setEditing] = useState<Partial<Clip> | null>(null);
+  // Which clip plays behind the top banner of the event page (saved with the page design).
+  const [bg, setBg] = useState<{ clipId: string | null; keepLink: boolean }>({ clipId: null, keepLink: true });
+  const [editBg, setEditBg] = useState({ on: false, keepLink: true });
+  const openEditor = (clip: Partial<Clip>) => {
+    setEditBg({ on: !!clip.id && clip.id === bg.clipId, keepLink: clip.id === bg.clipId ? bg.keepLink : true });
+    setEditing(clip);
+  };
   const [previewing, setPreviewing] = useState<Clip | null>(null);
   const [uploading, setUploading] = useState(false);
   const [capturing, setCapturing] = useState(false);
@@ -122,6 +131,8 @@ export default function MediaClipsPage({ embeddedTournamentId, embeddedOrgId }: 
     setLoading(true);
     const { data } = await (supabase as any).from("media_clips").select("*").eq("tournament_id", tournamentId).order("display_order");
     setClips((data as Clip[]) || []);
+    const { data: t } = await supabase.from("tournaments").select("site_style_overrides").eq("id", tournamentId).maybeSingle();
+    setBg(backgroundClip((t as any)?.site_style_overrides));
     setLoading(false);
   };
 
@@ -198,10 +209,25 @@ export default function MediaClipsPage({ embeddedTournamentId, embeddedOrgId }: 
       is_active: editing.is_active ?? true,
     };
     let error;
+    let clipId = editing.id ?? null;
     if (editing.id) {
       ({ error } = await (supabase as any).from("media_clips").update(payload).eq("id", editing.id));
     } else {
-      ({ error } = await (supabase as any).from("media_clips").insert(payload));
+      const res = await (supabase as any).from("media_clips").insert(payload).select("id").single();
+      error = res.error;
+      clipId = res.data?.id ?? null;
+    }
+    // Background choice: change only that one setting on the latest saved page design.
+    const wasBg = !!clipId && clipId === bg.clipId;
+    if (!error && clipId && (editBg.on || wasBg) && (editBg.on !== wasBg || editBg.keepLink !== bg.keepLink)) {
+      const { data: t, error: readErr } = await supabase.from("tournaments").select("site_style_overrides").eq("id", tournamentId).maybeSingle();
+      const next = withBackgroundClip((t as any)?.site_style_overrides, editBg.on ? clipId : null, editBg.keepLink);
+      const upd = readErr ? { error: readErr, data: null } : await supabase.from("tournaments").update({ site_style_overrides: next } as any).eq("id", tournamentId).select("id");
+      if (upd.error || !upd.data?.length) {
+        toast({ title: "Clip saved, but the background setting was not", description: upd.error?.message ?? "Please try again.", variant: "destructive" });
+        refresh();
+        return;
+      }
     }
     if (error) toast({ title: "Save failed", description: error.message, variant: "destructive" });
     else {
@@ -238,7 +264,7 @@ export default function MediaClipsPage({ embeddedTournamentId, embeddedOrgId }: 
         {tournamentId && (
           <TabTitleInput tournamentId={tournamentId} field="media_tab_title" defaultValue="Media" label="Public tab title" />
         )}
-        <Button variant={embedded ? "outline" : "default"} onClick={() => setEditing({ is_active: true, display_order: clips.length })} disabled={!tournamentId}>
+        <Button variant={embedded ? "outline" : "default"} onClick={() => openEditor({ is_active: true, display_order: clips.length })} disabled={!tournamentId}>
           <Plus className="w-4 h-4 mr-1" /> Add Clip
         </Button>
       </div>
@@ -268,11 +294,12 @@ export default function MediaClipsPage({ embeddedTournamentId, embeddedOrgId }: 
                   </div>
                   <div className="flex gap-1">
                     <Button size="icon" variant="ghost" onClick={() => setPreviewing(c)} title="Preview"><Play className="w-4 h-4" /></Button>
-                    <Button size="icon" variant="ghost" onClick={() => setEditing(c)}><Pencil className="w-4 h-4" /></Button>
+                    <Button size="icon" variant="ghost" onClick={() => openEditor(c)}><Pencil className="w-4 h-4" /></Button>
                     <Button size="icon" variant="ghost" onClick={() => remove(c.id)}><Trash2 className="w-4 h-4" /></Button>
                   </div>
                 </div>
                 {!c.is_active && <span className="text-xs px-2 py-0.5 rounded bg-muted">Hidden</span>}
+                {c.id === bg.clipId && c.is_active && <span className="text-xs px-2 py-0.5 rounded bg-secondary text-secondary-foreground">Plays in the background</span>}
               </div>
             </Card>
           ))}
@@ -338,6 +365,24 @@ export default function MediaClipsPage({ embeddedTournamentId, embeddedOrgId }: 
               <div className="flex items-center gap-2">
                 <Switch checked={editing.is_active ?? true} onCheckedChange={(v) => setEditing({ ...editing, is_active: v })} />
                 <Label>Show on public page</Label>
+              </div>
+              <div className="space-y-2 border rounded-md p-3 bg-muted/30">
+                <div className="flex items-center gap-2">
+                  <Switch id="clip-bg" checked={editBg.on} disabled={!backgroundVideoSource(editing.video_url) || editing.is_active === false}
+                    onCheckedChange={(v) => setEditBg((p) => ({ ...p, on: v }))} />
+                  <Label htmlFor="clip-bg">Play automatically in the background</Label>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {backgroundVideoSource(editing.video_url)
+                    ? "The video plays silently on a loop behind the top of your event page as soon as it opens. One clip at a time; visitors can pause it."
+                    : "Add a YouTube, Vimeo, or .mp4 link (starting with https://) to use this."}
+                </p>
+                {editBg.on && (
+                  <div className="flex items-center gap-2 pt-1">
+                    <Switch id="clip-bg-link" checked={editBg.keepLink} onCheckedChange={(v) => setEditBg((p) => ({ ...p, keepLink: v }))} />
+                    <Label htmlFor="clip-bg-link">Also keep it lower on the page to watch in full with sound</Label>
+                  </div>
+                )}
               </div>
               <div>
                 <Label>Display order</Label>

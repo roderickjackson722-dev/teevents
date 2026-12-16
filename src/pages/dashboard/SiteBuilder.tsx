@@ -49,7 +49,7 @@ import { HeroFramingEditor } from "@/components/site-builder/HeroFramingEditor";
 import { heroImageStyle, heroLooksSoft, parseHeroFraming } from "@/lib/heroFraming";
 import { PageColorControls } from "@/components/site-builder/PageColorControls";
 import { Pencil } from "lucide-react";
-import { cleanOverrides, designSnapshot, pushDesignHistory, snapshotPatch, logoScale, withLogoScale, LOGO_SCALE_MIN, LOGO_SCALE_MAX, type DesignSnapshot } from "@/lib/siteStyleOverrides";
+import { cleanOverrides, mergeSavedOverrides, designSnapshot, pushDesignHistory, snapshotPatch, logoScale, withLogoScale, LOGO_SCALE_MIN, LOGO_SCALE_MAX, type DesignSnapshot } from "@/lib/siteStyleOverrides";
 import { Wand2, EyeOff } from "lucide-react";
 import { US_STATES } from "@/lib/usStates";
 import { PublicTabsManager } from "@/components/site-builder/PublicTabsManager";
@@ -432,6 +432,17 @@ const SiteBuilder = ({ enterpriseEventId }: { enterpriseEventId?: string } = {})
     const newDomain = settings.custom_domain || null;
     const domainChanged = newDomain !== originalDomain;
 
+    // On-page edits and the background video are saved elsewhere: keep their latest saved version.
+    const { data: latestRow } = await supabase.from("tournaments").select("site_style_overrides, site_hero_image_url, site_logo_url").eq("id", settings.id).maybeSingle();
+    const latest = latestRow as Record<string, unknown> | null;
+    const mergedOverrides = latest
+      ? mergeSavedOverrides((settings as any).site_style_overrides, savedDesign?.site_style_overrides ?? (settings as any).site_style_overrides, latest.site_style_overrides, {
+          hero: (latest.site_hero_image_url ?? null) !== (settings.site_hero_image_url ?? null),
+          logo: (latest.site_logo_url ?? null) !== (settings.site_logo_url ?? null),
+        })
+      : cleanOverrides((settings as any).site_style_overrides);
+    const saved = { ...(settings as any), site_style_overrides: mergedOverrides };
+
     const { error } = await supabase
       .from("tournaments")
       .update({
@@ -487,9 +498,9 @@ const SiteBuilder = ({ enterpriseEventId }: { enterpriseEventId?: string } = {})
         media_position: settings.media_position || "default",
         site_logo_color_mode: settings.site_logo_color_mode || "original",
         site_logo_color_value: settings.site_logo_color_value || null,
-        site_style_overrides: (settings as any).site_style_overrides ?? {},
+        site_style_overrides: mergedOverrides,
         ...(savedDesign ? {
-          site_design_history: pushDesignHistory((settings as any).site_design_history, savedDesign, settings as any),
+          site_design_history: pushDesignHistory((settings as any).site_design_history, savedDesign, saved),
           site_design_original: (settings as any).site_design_original ?? savedDesign,
         } : {}),
       } as any)
@@ -501,10 +512,10 @@ const SiteBuilder = ({ enterpriseEventId }: { enterpriseEventId?: string } = {})
       return false;
     }
     if (savedDesign) {
-      const history = pushDesignHistory((settings as any).site_design_history, savedDesign, settings as any);
+      const history = pushDesignHistory((settings as any).site_design_history, savedDesign, saved);
       const original = (settings as any).site_design_original ?? savedDesign;
-      setSettings((prev) => (prev ? ({ ...(prev as any), site_design_history: history, site_design_original: original } as SiteSettings) : prev));
-      setSavedDesign(designSnapshot(settings as any));
+      setSettings((prev) => (prev ? ({ ...(prev as any), site_style_overrides: mergedOverrides, site_design_history: history, site_design_original: original } as SiteSettings) : prev));
+      setSavedDesign(designSnapshot(saved));
     }
 
     try {

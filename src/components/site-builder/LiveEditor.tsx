@@ -5,14 +5,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { AlignCenter, AlignJustify, AlignLeft, AlignRight, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpLeft, Bold, Monitor, Move, Smartphone, EyeOff, Italic, RotateCcw, Underline, Undo2, X } from "lucide-react";
+import { AlignCenter, AlignJustify, AlignLeft, AlignRight, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpLeft, Bold, Monitor, Move, Smartphone, EyeOff, Italic, RotateCcw, Save, Underline, Undo2, X } from "lucide-react";
 import { toast } from "sonner";
 import {
   EDIT_FONTS, cleanElementEdits, isTextLeaf, selectorFor,
   type ElementEdit, type ElementEdits, type ElementStyle,
 } from "@/lib/liveEdits";
 import {
-  DESIGN_FIELDS, cleanOverrides, designSnapshot, pushDesignHistory, snapshotPatch,
+  DESIGN_FIELDS, cleanOverrides, withElements, designSnapshot, pushDesignHistory, snapshotPatch,
   type DesignSnapshot, type StyleOverrides,
 } from "@/lib/siteStyleOverrides";
 
@@ -99,15 +99,18 @@ export function LiveEditor({ tournamentId, root, overrides, onOverridesChange }:
     if (!next || !current) return;
     pending.current = null;
     setStatus("saving");
-    const nextRow = { ...current, site_style_overrides: next };
+    // Keep design choices saved from the dashboard since this page loaded; only the on-page edits change here.
+    const { data: fresh } = await supabase.from("tournaments").select("site_style_overrides").eq("id", tournamentId).maybeSingle();
+    const merged = fresh ? withElements((fresh as Record<string, unknown>).site_style_overrides, next.elements) : next;
+    const nextRow = { ...current, site_style_overrides: merged };
     const history = pushDesignHistory(current.site_design_history, current, nextRow);
     const original = current.site_design_original ?? designSnapshot(current);
     const { data, error } = await supabase
       .from("tournaments")
-      .update({ site_style_overrides: next, site_design_history: history, site_design_original: original } as any)
+      .update({ site_style_overrides: merged, site_design_history: history, site_design_original: original } as any)
       .eq("id", tournamentId)
       .select("id");
-    if (error || !data?.length) { statusRef.current = "error"; setStatus("error"); toast.error("Could not save this change", { description: error?.message }); return; }
+    if (error || !data?.length) { pending.current ??= next; statusRef.current = "error"; setStatus("error"); toast.error("Could not save this change", { description: error?.message }); return; }
     setRow({ ...nextRow, site_design_history: history, site_design_original: original });
     statusRef.current = "saved";
     setStatus("saved");
@@ -225,6 +228,11 @@ export function LiveEditor({ tournamentId, root, overrides, onOverridesChange }:
     if (!confirm("Go back to this event's original design? You can still use Undo afterward.")) return;
     void writeDesign(snapshotPatch(row.site_design_original), pushDesignHistory(history, row, snapshotPatch(row.site_design_original)), "Original design restored");
   };
+  const saveNow = async () => {
+    if (saveTimer.current) { window.clearTimeout(saveTimer.current); saveTimer.current = null; }
+    await flush();
+    if (!pending.current && statusRef.current === "saved") toast.success("Saved", { description: "Your changes are on the event page." });
+  };
   const done = async () => {
     if (saveTimer.current) { window.clearTimeout(saveTimer.current); saveTimer.current = null; }
     await flush();
@@ -328,6 +336,7 @@ export function LiveEditor({ tournamentId, root, overrides, onOverridesChange }:
             </div>
           )}
           <span className="ml-auto text-xs text-muted-foreground">{status === "saving" ? "Saving…" : status === "error" ? "Not saved" : "All changes saved"}</span>
+          <Button size="sm" variant="outline" disabled={status === "saving"} onClick={() => void saveNow()}><Save className="h-3.5 w-3.5 mr-1" />Save</Button>
           <Button size="sm" variant="outline" disabled={!history.length || status === "saving"} onClick={undo}><Undo2 className="h-3.5 w-3.5 mr-1" />Undo</Button>
           <Button size="sm" variant="ghost" disabled={!row?.site_design_original || status === "saving"} onClick={reset}><RotateCcw className="h-3.5 w-3.5 mr-1" />Reset to Original</Button>
           <Button size="sm" onClick={() => void done()}>Done</Button>
@@ -441,6 +450,11 @@ export function LiveEditor({ tournamentId, root, overrides, onOverridesChange }:
               <EyeOff className="h-3.5 w-3.5 mr-1" />{edit.hidden ? "Show on page" : "Hide from page"}
             </Button>
             <Button size="sm" variant="ghost" onClick={resetElement}><RotateCcw className="h-3.5 w-3.5 mr-1" />Reset this part</Button>
+          </div>
+          <div className="sticky bottom-0 -mx-4 -mb-4 border-t border-border bg-card p-3">
+            <Button size="sm" variant="outline" className="w-full" disabled={status === "saving"} onClick={() => void saveNow()}>
+              <Save className="h-3.5 w-3.5 mr-1" />{status === "saving" ? "Saving…" : "Save changes"}
+            </Button>
           </div>
         </aside>
       )}

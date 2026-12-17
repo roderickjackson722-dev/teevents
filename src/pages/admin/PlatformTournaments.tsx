@@ -19,6 +19,7 @@ import { adminSetEventLeaderboard } from "@/lib/featureAddonRequests.functions";
 import FeatureAddonRequests from "@/components/admin/FeatureAddonRequests";
 import StripeConnectInvite from "@/components/admin/StripeConnectInvite";
 import ClientSampleTracking from "@/components/admin/ClientSampleTracking";
+import OrganizerInviteDialog from "@/components/admin/OrganizerInviteDialog";
 
 type Row = {
   id: string;
@@ -73,6 +74,7 @@ export default function PlatformTournaments({ embedded = false }: { embedded?: b
   const [createOpen, setCreateOpen] = useState(false);
   const [sampleReloadKey, setSampleReloadKey] = useState(0);
   const [sendingInvite, setSendingInvite] = useState<string | null>(null);
+  const [organizerInviteFor, setOrganizerInviteFor] = useState<Row | null>(null);
   const [attaching, setAttaching] = useState<string | null>(null);
   const [sampleFor, setSampleFor] = useState<Row | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -589,6 +591,9 @@ export default function PlatformTournaments({ embedded = false }: { embedded?: b
                             <Button variant={r.is_sample ? "secondary" : "outline"} size="sm" onClick={() => setSampleFor(r)}>
                               <Eye className="h-3.5 w-3.5 mr-1" />{r.is_sample ? "Sample On" : "Sample Mode"}
                             </Button>
+                            <Button variant="outline" size="sm" onClick={() => setOrganizerInviteFor(r)}>
+                              <UserPlus className="h-3.5 w-3.5 mr-1" />Invite organizer
+                            </Button>
                             {r.created_by_admin_id && !r.admin_invitation_sent_at && (
                               <Button
                                 variant="default"
@@ -716,6 +721,11 @@ export default function PlatformTournaments({ embedded = false }: { embedded?: b
           </CardContent>
         </Card>
       </div>
+      <OrganizerInviteDialog
+        tournament={organizerInviteFor ? { id: organizerInviteFor.id, title: organizerInviteFor.title } : null}
+        open={!!organizerInviteFor}
+        onOpenChange={(open) => { if (!open) setOrganizerInviteFor(null); }}
+      />
     </div>
   );
 }

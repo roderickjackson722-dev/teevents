@@ -37,6 +37,7 @@ const ROLES: { value: string; label: string; hint: string }[] = [
   { value: "editor", label: "Editor", hint: "Edit players, pairings, scores and content" },
   { value: "viewer", label: "Viewer", hint: "Read-only access to the dashboard" },
   { value: "scoring_only", label: "Scoring Only", hint: "Enter and edit scores only" },
+  { value: "finance", label: "Finance", hint: "Money, Transactions, Payouts, Budget, and Reports only" },
 ];
 
 const roleLabel = (role: string) => ROLES.find((r) => r.value === role)?.label || role;

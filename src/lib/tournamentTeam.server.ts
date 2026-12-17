@@ -6,6 +6,7 @@ export const TOURNAMENT_TEAM_ROLES = [
   "editor",
   "viewer",
   "scoring_only",
+  "finance",
 ] as const;
 
 export function labelRole(role: string) {

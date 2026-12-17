@@ -202,6 +202,23 @@ export default function PayoutSettings() {
     }
   }, [searchParams]);
 
+  // Stripe opens separately, so returning to this tab re-checks the real
+  // connection status and removes the not-connected banner without a reload.
+  useEffect(() => {
+    if (!org?.orgId) return;
+    const refresh = () => {
+      if (document.visibilityState === "visible") void checkStripeStatus(false);
+    };
+    window.addEventListener("focus", refresh);
+    window.addEventListener("teevents:stripe-status", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.removeEventListener("focus", refresh);
+      window.removeEventListener("teevents:stripe-status", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [org?.orgId]);
+
   const fetchAuditLogs = async () => {
     const { data } = await supabase
       .from("payout_audit_log")
@@ -254,11 +271,11 @@ export default function PayoutSettings() {
     } as any);
   };
 
-  const checkStripeStatus = async () => {
+  const checkStripeStatus = async (announce = true) => {
     try {
       const { data, error } = await supabase.functions.invoke("stripe-connect-status", { body: {} });
       if (!error && data?.charges_enabled) {
-        toast.success("Your Stripe account is fully verified and ready for payouts!");
+        if (announce) toast.success("Your Stripe account is fully verified and ready for payouts!");
         await logAudit("stripe_verified", { summary: "Stripe account verified and active" });
         await logActivity("stripe_verified", "Stripe account verified and active");
       }
@@ -294,7 +311,8 @@ export default function PayoutSettings() {
       await logAudit("stripe_onboarding_started", { summary: "Started Stripe Connect onboarding" });
       await logActivity("payout_method_selected", `Selected Stripe Connect as payout method`, { new_method: "stripe" });
       await notifyAdmin("payout_method_selected", `${org?.orgName} selected Stripe Connect as their payout method.`);
-      window.location.href = data.url;
+      const stripeTab = window.open(data.url, "_blank", "noopener,noreferrer");
+      if (!stripeTab) toast.error("Your browser blocked the new tab. Please allow pop-ups and try again; this dashboard will stay open.");
     } catch (e: any) {
       toast.error(e?.message || "Something went wrong. Please try again.");
     } finally {
@@ -532,6 +550,7 @@ export default function PayoutSettings() {
                 ) : (
                   <p className="text-sm text-foreground" data-testid="zero-fee-note">Your plan includes 0% TeeVents platform fees. Stripe processing fees still apply.</p>
                 )}
+                <p className="text-sm text-muted-foreground">You will be redirected to Stripe's secure website to finish. This opens in a new window, and this dashboard stays open here.</p>
                 <Button variant="secondary" onClick={handleStripeConnect} disabled={connectingStripe || !stripeConsentComplete || !feeAckOk} className="money-main-save">
                   {connectingStripe ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <CreditCard className="h-4 w-4 mr-2" />}
                   Connect with Stripe

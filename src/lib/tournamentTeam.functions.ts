@@ -153,7 +153,7 @@ export const inviteTournamentTeamMember = createServerFn({ method: "POST" })
         buttonText: "Go to Dashboard",
       });
 
-      return { success: true, existingUser: true, emailSent: mail.sent, emailError: mail.error ?? null };
+      return { success: true, existingUser: true, emailSent: mail.sent, emailError: mail.error ?? null, inviteUrl: `${baseUrl}/dashboard?tournament_id=${data.tournamentId}` };
     }
 
     const token = generateInviteToken();
@@ -184,7 +184,7 @@ export const inviteTournamentTeamMember = createServerFn({ method: "POST" })
       buttonText: "Accept Invitation",
     });
 
-    return { success: true, existingUser: false, emailSent: mail.sent, emailError: mail.error ?? null };
+    return { success: true, existingUser: false, emailSent: mail.sent, emailError: mail.error ?? null, inviteUrl: `${baseUrl}/accept-team-invitation?token=${token}` };
   });
 
 /** Updates a team member's role (or an outstanding invitation's role). */
@@ -326,7 +326,7 @@ export const getTournamentInvitation = createServerFn({ method: "POST" })
 
     const { data: invite } = await supabaseAdmin
       .from("tournament_invitations")
-      .select("id, email, name, role, tournament_id, expires_at, accepted_at, is_active")
+      .select("id, email, name, role, tournament_id, invited_by, expires_at, accepted_at, is_active")
       .eq("token", data.token)
       .maybeSingle();
 
@@ -345,6 +345,11 @@ export const getTournamentInvitation = createServerFn({ method: "POST" })
       .maybeSingle();
 
     const existing = await findAuthUserByEmail(supabaseAdmin, invite.email);
+    let inviterName = "TeeVents";
+    if (invite.invited_by) {
+      const { data: inviter } = await supabaseAdmin.auth.admin.getUserById(invite.invited_by);
+      inviterName = inviter.user?.user_metadata?.full_name || inviter.user?.email || inviterName;
+    }
 
     return {
       valid: true as const,
@@ -352,6 +357,7 @@ export const getTournamentInvitation = createServerFn({ method: "POST" })
       name: invite.name,
       role: invite.role,
       hasAccount: !!existing,
+      inviterName,
       tournamentTitle: tournament?.title || "Tournament",
       tournamentDate: tournament?.date || null,
     };
@@ -359,12 +365,13 @@ export const getTournamentInvitation = createServerFn({ method: "POST" })
 
 /** Public: accepts a team invitation, creating the account when needed. */
 export const acceptTournamentInvitation = createServerFn({ method: "POST" })
-  .inputValidator((data: { token: string; password?: string; fullName?: string }) => {
+  .inputValidator((data: { token: string; password?: string; fullName?: string; method?: "password" | "magiclink" }) => {
     if (!data?.token) throw new Error("token is required");
     return {
       token: String(data.token).slice(0, 128),
       password: data.password ? String(data.password) : "",
       fullName: (data.fullName || "").trim().slice(0, 255),
+      method: data.method === "magiclink" ? "magiclink" : "password",
     };
   })
   .handler(async ({ data }: any) => {
@@ -388,12 +395,12 @@ export const acceptTournamentInvitation = createServerFn({ method: "POST" })
     let createdAccount = false;
 
     if (!user) {
-      if (!data.password || data.password.length < 8) {
+      if (data.method === "password" && (!data.password || data.password.length < 8)) {
         throw new Error("Choose a password of at least 8 characters to create your account.");
       }
       const { data: created, error: createErr } = await supabaseAdmin.auth.admin.createUser({
         email: invite.email,
-        password: data.password,
+        password: data.method === "magiclink" ? `${crypto.randomUUID()}Aa1!` : data.password,
         email_confirm: true,
         user_metadata: { full_name: data.fullName || invite.name || null },
       });
@@ -424,12 +431,81 @@ export const acceptTournamentInvitation = createServerFn({ method: "POST" })
       .update({ accepted_at: new Date().toISOString(), is_active: false })
       .eq("id", invite.id);
 
+    let tokenHash: string | null = null;
+    if (data.method === "magiclink") {
+      const { data: magic, error: magicError } = await supabaseAdmin.auth.admin.generateLink({
+        type: "magiclink",
+        email: invite.email,
+      });
+      if (magicError || !magic?.properties?.hashed_token) throw new Error("Could not create your secure sign-in link.");
+      tokenHash = magic.properties.hashed_token;
+    }
+
+    const { data: tournament } = await supabaseAdmin
+      .from("tournaments")
+      .select("organization_id")
+      .eq("id", invite.tournament_id)
+      .maybeSingle();
+    const { data: payout } = tournament?.organization_id
+      ? await supabaseAdmin.from("organization_payout_methods").select("stripe_account_id, stripe_onboarding_complete").eq("organization_id", tournament.organization_id).maybeSingle()
+      : { data: null };
+
     return {
       success: true,
       email: invite.email,
       createdAccount,
       tournamentId: invite.tournament_id,
+      role: invite.role,
+      stripeConnected: !!payout?.stripe_account_id && payout.stripe_onboarding_complete === true,
+      tokenHash,
     };
+  });
+
+/** Public: asks the TeeVents admin to replace an expired or used invite. */
+export const requestTournamentInvitationReplacement = createServerFn({ method: "POST" })
+  .inputValidator((data: { token: string }) => {
+    if (!data?.token) throw new Error("token is required");
+    return { token: String(data.token).slice(0, 128) };
+  })
+  .handler(async ({ data }: any) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: invite } = await supabaseAdmin
+      .from("tournament_invitations")
+      .select("id, email, tournament_id")
+      .eq("token", data.token)
+      .maybeSingle();
+    // Do not reveal whether an arbitrary token exists.
+    if (!invite) return { ok: true as const };
+
+    const { data: tournament } = await supabaseAdmin
+      .from("tournaments")
+      .select("title, organization_id")
+      .eq("id", invite.tournament_id)
+      .maybeSingle();
+    const title = tournament?.title || "Tournament";
+    await supabaseAdmin.from("admin_notifications").insert({
+      type: "organizer_invite_replacement",
+      title: "Organizer requested a new invite link",
+      message: `${invite.email} requested a new login link for ${title}.`,
+      organization_id: tournament?.organization_id || null,
+      link: "/admin/platform-tournaments",
+    } as any);
+
+    const resendKey = process.env["RESEND_API_KEY"];
+    if (!resendKey) return { ok: false as const, error: "The request could not be emailed. Please contact info@teevents.golf." };
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${resendKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        from: "TeeVents Golf Management <info@notifications.teevents.golf>",
+        to: ["info@teevents.golf"],
+        subject: `New organizer invite requested — ${title}`,
+        text: `${invite.email} requested a new login link for ${title}.\n\nOpen Platform Tournaments to resend or replace the invitation.`,
+      }),
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!response.ok) return { ok: false as const, error: "The request could not be emailed. Please contact info@teevents.golf." };
+    return { ok: true as const };
   });
 
 /** Every tournament the signed-in user can reach — as organizer (org owner) or team member. */

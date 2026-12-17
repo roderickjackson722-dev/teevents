@@ -1,0 +1,38 @@
+// Tournament-only access rules for customers invited by a TeeVents admin.
+export const FINANCE_TOURNAMENT_PERMISSIONS = ["manage_budget"] as const;
+
+const FINANCE_PATHS = new Set([
+  "/dashboard/finances",
+  "/dashboard/transactions",
+  "/dashboard/payout-settings",
+  "/dashboard/budget",
+  "/dashboard/post-event-report",
+]);
+
+export function isFinanceTournamentRole(role: string | null | undefined) {
+  return role === "finance";
+}
+
+export function tournamentRoleLabel(role: string) {
+  if (role === "admin") return "Tournament Admin";
+  if (role === "finance") return "Finance";
+  return role.split("_").map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(" ");
+}
+
+export function canTournamentRoleOpenPath(role: string | null | undefined, url: string) {
+  if (!isFinanceTournamentRole(role)) return true;
+  const pathname = url.split(/[?#]/, 1)[0] || "";
+  return FINANCE_PATHS.has(pathname);
+}
+
+export function tournamentInviteLanding({ role, tournamentId, stripeConnected }: {
+  role: string;
+  tournamentId: string;
+  stripeConnected: boolean;
+}) {
+  const context = `tournament_id=${encodeURIComponent(tournamentId)}`;
+  if (isFinanceTournamentRole(role)) {
+    return `${stripeConnected ? "/dashboard/finances" : "/dashboard/payout-settings"}?${context}`;
+  }
+  return `${stripeConnected ? "/dashboard" : "/dashboard/payout-settings"}?${context}`;
+}

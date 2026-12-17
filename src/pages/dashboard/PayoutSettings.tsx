@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import StickySaveBar from "@/components/dashboard/StickySaveBar";
 import { useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -18,7 +18,7 @@ import {
   Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { hasStripeConnectionConsent, stripeConnectionAcknowledgments } from "@/lib/stripeConnectConsent";
+import { hasStripeConnectionConsent, shouldRecordStripeVerified, stripeConnectionAcknowledgments } from "@/lib/stripeConnectConsent";
 import { eventPlatformFeePercent, feePercentLabel, type PlanFeeEvent } from "@/lib/payoutPlanFee";
 import { pickTournamentId } from "@/hooks/useTournamentIdParam";
 
@@ -65,6 +65,9 @@ export default function PayoutSettings() {
   const { org, loading: orgLoading } = useOrgContext();
   const [searchParams] = useSearchParams();
   const [loading, setLoading] = useState(true);
+  // Last saved Stripe status this screen has loaded; null until the first load finishes.
+  const knownStripeStatus = useRef<string | null>(null);
+  const silentCheckRunning = useRef(false);
   const [connectingStripe, setConnectingStripe] = useState(false);
   const [stripeAcknowledgments, setStripeAcknowledgments] = useState<boolean[]>(Array(5).fill(false));
   const stripeConsentComplete = hasStripeConnectionConsent(stripeAcknowledgments);
@@ -155,8 +158,8 @@ export default function PayoutSettings() {
     }
   };
 
-  const fetchPayoutMethodAndSync = async () => {
-    setLoading(true);
+  const fetchPayoutMethodAndSync = async (silent = false) => {
+    if (!silent) setLoading(true);
     const { data } = await supabase
       .from("organization_payout_methods")
       .select("*")
@@ -165,6 +168,7 @@ export default function PayoutSettings() {
 
     if (data) {
       setPayoutMethod(data as unknown as PayoutMethod);
+      knownStripeStatus.current = (data as any).stripe_account_status ?? "";
       if ((data as any).stripe_account_id && !(data as any).stripe_account_last4) {
         try {
           const { data: syncData } = await supabase.functions.invoke("stripe-connect-status", { body: payoutFunctionBody });
@@ -186,7 +190,10 @@ export default function PayoutSettings() {
             .select("*")
             .eq("organization_id", org!.orgId)
             .single();
-          if (refreshed) setPayoutMethod(refreshed as unknown as PayoutMethod);
+          if (refreshed) {
+            setPayoutMethod(refreshed as unknown as PayoutMethod);
+            knownStripeStatus.current = (refreshed as any).stripe_account_status ?? "";
+          }
         } catch { /* silent */ }
       }
     }
@@ -276,18 +283,27 @@ export default function PayoutSettings() {
   };
 
   const checkStripeStatus = async (announce = true) => {
+    // Returning to the tab fires both focus and visibilitychange; one check covers both.
+    if (!announce && silentCheckRunning.current) return;
+    if (!announce) silentCheckRunning.current = true;
     try {
       const { data, error } = await supabase.functions.invoke("stripe-connect-status", { body: payoutFunctionBody });
       if (!error && data?.charges_enabled) {
         if (announce) toast.success("Your Stripe account is fully verified and ready for payouts!");
-        await logAudit("stripe_verified", { summary: "Stripe account verified and active" });
-        await logActivity("stripe_verified", "Stripe account verified and active");
+        // History records the verification once, not every background re-check.
+        if (shouldRecordStripeVerified(announce, knownStripeStatus.current)) {
+          knownStripeStatus.current = "active";
+          await logAudit("stripe_verified", { summary: "Stripe account verified and active" });
+          await logActivity("stripe_verified", "Stripe account verified and active");
+        }
       }
-      await fetchPayoutMethodAndSync();
+      await fetchPayoutMethodAndSync(!announce);
       fetchAuditLogs();
       fetchActivityLogs();
     } catch {
-      await fetchPayoutMethodAndSync();
+      await fetchPayoutMethodAndSync(!announce);
+    } finally {
+      if (!announce) silentCheckRunning.current = false;
     }
     // Let the dashboard banner re-check right away instead of on its next timer.
     window.dispatchEvent(new Event("teevents:stripe-status"));

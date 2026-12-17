@@ -11,6 +11,7 @@
 //
 // Any failure emails info@teevents.golf with the details and records a row in
 // public.link_check_logs (run_id prefixed "canary").
+import { brandedResendFetch } from "@/lib/brandEmail";
 import { createFileRoute } from "@tanstack/react-router";
 import { isCronRequest, unauthorized } from "@/lib/cronAuth.server";
 import { createClient } from "@supabase/supabase-js";
@@ -172,7 +173,7 @@ async function handle() {
 </td></tr></table></body></html>`;
 
     try {
-      await fetch("https://api.resend.com/emails", {
+      await brandedResendFetch( {
         method: "POST",
         headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
         body: JSON.stringify({

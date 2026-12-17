@@ -1,6 +1,7 @@
 // Server-only helpers for the admin Platform Health dashboard.
 // Never import from client code — this file is blocked from client bundles.
 
+import { brandedResendFetch } from "@/lib/brandEmail";
 const SENDER = "TeeVents Platform Health <info@notifications.teevents.golf>";
 const DEFAULT_TO = "info@teevents.golf";
 
@@ -75,7 +76,7 @@ export async function sendHealthEmail(to: string, subject: string, html: string)
   const key = process.env["RESEND_API_KEY"];
   if (!key) return { ok: false, error: "RESEND_API_KEY is not configured" };
   try {
-    const res = await fetch("https://api.resend.com/emails", {
+    const res = await brandedResendFetch( {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify({

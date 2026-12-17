@@ -9,6 +9,7 @@
 // info@teevents.golf so the team can perform a manual payout to the
 // organizer.
 
+import { brandedResendFetch } from "./brandEmail.ts";
 export const PLATFORM_FEE_RATE = 0.05;
 export const PLATFORM_FALLBACK_EMAIL = "info@teevents.golf";
 
@@ -143,7 +144,7 @@ export async function notifyPlatformFallback(params: {
       <p>Please contact the organizer to collect payout details and issue a manual payout
       (less the 5% TeeVents platform fee).</p>
     `;
-    await fetch("https://api.resend.com/emails", {
+    await brandedResendFetch( {
       method: "POST",
       headers: { "Authorization": `Bearer ${resendKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({

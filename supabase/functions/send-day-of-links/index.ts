@@ -3,6 +3,7 @@
 // registered players for the tournament. Auth: tournament must belong to caller's org
 // (or caller must be admin).
 
+import { brandedResendFetch } from "../_shared/brandEmail.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
@@ -135,10 +136,10 @@ Deno.serve(async (req) => {
     }
     if (test_email) {
       const link = `${BASE_URL}/day-of/${t.slug}/DEMO`;
-      const r = await fetch("https://api.resend.com/emails", {
+      const r = await brandedResendFetch( {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${RESEND_API_KEY}` },
-        body: JSON.stringify({
+        body: JSON.stringify({ brand: { tournament: t.title },
           from: `${SENDER_NAME} <${SENDER_EMAIL}>`,
           to: [test_email],
           subject: `[TEST] ${subject}`,
@@ -173,10 +174,10 @@ Deno.serve(async (req) => {
         });
       }
       const link = `${BASE_URL}/day-of/${t.slug}/${rg.scoring_code || "DEMO"}`;
-      const r = await fetch("https://api.resend.com/emails", {
+      const r = await brandedResendFetch( {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${RESEND_API_KEY}` },
-        body: JSON.stringify({
+        body: JSON.stringify({ brand: { tournament: t.title },
           from: `${SENDER_NAME} <${SENDER_EMAIL}>`,
           to: [rg.email],
           subject,
@@ -208,10 +209,10 @@ Deno.serve(async (req) => {
       const r = recipients[i] as any;
       const link = `${BASE_URL}/day-of/${t.slug}/${r.scoring_code}`;
       try {
-        const resp = await fetch("https://api.resend.com/emails", {
+        const resp = await brandedResendFetch( {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${RESEND_API_KEY}` },
-          body: JSON.stringify({
+          body: JSON.stringify({ brand: { tournament: t.title },
             from: `${SENDER_NAME} <${SENDER_EMAIL}>`,
             to: [r.email],
             subject,

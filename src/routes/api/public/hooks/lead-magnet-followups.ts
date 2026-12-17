@@ -1,5 +1,6 @@
 // Sends due lead-magnet follow-up emails (3-day sample offer reminders).
 // Cron-invokable and triggerable from Admin Dashboard → Lead Magnets → Leads.
+import { brandedResendFetch } from "@/lib/brandEmail";
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
 import { sampleOfferEmailHtml } from "@/lib/leadMagnetEmails";
@@ -72,7 +73,7 @@ async function run(request: Request) {
       if (magnet?.title) title = magnet.title;
     }
 
-    const ok = await fetch("https://api.resend.com/emails", {
+    const ok = await brandedResendFetch( {
       method: "POST",
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({

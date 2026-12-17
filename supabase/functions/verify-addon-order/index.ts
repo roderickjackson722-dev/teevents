@@ -1,3 +1,4 @@
+import { brandedResendFetch } from "../_shared/brandEmail.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { sendNotificationEmails, buildNotificationHtml } from "../_shared/notify.ts";
@@ -14,7 +15,7 @@ const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 async function sendBuyerEmail(to: string, subject: string, html: string) {
   const key = Deno.env.get("RESEND_API_KEY");
   if (!key) return;
-  await fetch("https://api.resend.com/emails", {
+  await brandedResendFetch( {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify({

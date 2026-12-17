@@ -1,4 +1,5 @@
 // Cron: find auctions past end_time and finalize them.
+import { brandedResendFetch } from "../_shared/brandEmail.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { cronGuard } from "../_shared/cronAuth.ts";
 
@@ -46,7 +47,7 @@ Deno.serve(async (req) => {
           <p>Hi ${top.bidder_name}, congratulations — you won the auction for <strong>${a.item_name}</strong> with a bid of <strong>$${(top.bid_amount_cents / 100).toFixed(2)}</strong>.</p>
           <p>The event organizer will reach out shortly to arrange payment and pickup.</p>
         </div>`;
-      await fetch("https://api.resend.com/emails", {
+      await brandedResendFetch( {
         method: "POST",
         headers: { Authorization: `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json" },
         body: JSON.stringify({

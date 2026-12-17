@@ -1,3 +1,4 @@
+import { brandedResendFetch } from "../_shared/brandEmail.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 
@@ -85,7 +86,7 @@ async function sendConfirmationEmail(admin: any, purchaseId: string) {
   </div>
 </body></html>`;
 
-    await fetch("https://api.resend.com/emails", {
+    await brandedResendFetch( {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${RESEND_API_KEY}` },
       body: JSON.stringify({

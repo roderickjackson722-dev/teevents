@@ -1,6 +1,7 @@
 // Stripe webhook for platform-account League Subscription events.
 // Handles: checkout.session.completed, invoice.paid, customer.subscription.updated,
 // customer.subscription.deleted.
+import { brandedResendFetch } from "../_shared/brandEmail.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -101,7 +102,7 @@ Deno.serve(async (req) => {
               </table>
               <p style="color:#6b7280;font-size:12px;margin-top:20px;">Stripe Checkout Session: ${session.id}</p>
             </div>`;
-          await fetch("https://api.resend.com/emails", {
+          await brandedResendFetch( {
             method: "POST",
             headers: {
               "Authorization": `Bearer ${RESEND_API_KEY}`,

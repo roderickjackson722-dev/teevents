@@ -4,6 +4,7 @@
 // and renews one year later (golf_leagues.subscription_end_date). This hook runs
 // once a day (pg_cron) and emails the league organizer at 30 days, 7 days, and on
 // the renewal date itself, recording which reminder was sent so none repeat.
+import { brandedResendFetch } from "@/lib/brandEmail";
 import { createFileRoute } from "@tanstack/react-router";
 import { isCronRequest, unauthorized } from "@/lib/cronAuth.server";
 import { createClient } from "@supabase/supabase-js";
@@ -120,7 +121,7 @@ async function run() {
       timeZone: "UTC",
     });
 
-    const ok = await fetch("https://api.resend.com/emails", {
+    const ok = await brandedResendFetch( {
       method: "POST",
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({

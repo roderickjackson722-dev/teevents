@@ -1,3 +1,4 @@
+import { brandedResendFetch } from "../_shared/brandEmail.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { logEmailSend } from "../_shared/emailLogger.ts";
@@ -64,7 +65,7 @@ Use the credentials below to sign in. You'll be prompted to set your own passwor
     status: "pending", source: "resend-member-credentials",
   });
   try {
-    const res = await fetch("https://api.resend.com/emails", {
+    const res = await brandedResendFetch( {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${RESEND_API_KEY}` },
       body: JSON.stringify({

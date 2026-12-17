@@ -1,3 +1,4 @@
+import { brandedResendFetch } from "@/lib/brandEmail";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { AGE_REQUEST_DEFAULTS, buildAgeRequestHtml, replaceAgeVars } from "./ageRequestEmail.shared";
@@ -74,7 +75,7 @@ export const sendAgeRequestEmails = createServerFn({ method: "POST" })
     const replyTo = ["info@teevents.golf", ...(organizerEmail && organizerEmail.toLowerCase() !== "info@teevents.golf" ? [organizerEmail] : [])];
 
     const send = async (to: string, subject: string, html: string) => {
-      const res = await fetch("https://api.resend.com/emails", {
+      const res = await brandedResendFetch( {
         method: "POST",
         headers: { Authorization: `Bearer ${resendKey}`, "Content-Type": "application/json" },
         body: JSON.stringify({ from: SENDER, to, subject, html, reply_to: replyTo }),

@@ -1,3 +1,4 @@
+import { brandedResendFetch } from "../_shared/brandEmail.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { brandEmailHtml, brandSender, loadWhiteLabel } from "../_shared/whiteLabel.ts";
 
@@ -222,13 +223,13 @@ Deno.serve(async (req) => {
     const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
     if (!RESEND_API_KEY) throw new Error("Email service not configured");
 
-    const res = await fetch("https://api.resend.com/emails", {
+    const res = await brandedResendFetch( {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${RESEND_API_KEY}`,
       },
-      body: JSON.stringify({
+      body: JSON.stringify({ brand: { tournament: tournamentTitle },
         from: brandSender(`${SENDER_NAME} <${SENDER_EMAIL}>`, wl),
         to: [recipient_email],
         subject,

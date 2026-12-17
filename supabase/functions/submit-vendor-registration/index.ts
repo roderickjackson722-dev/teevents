@@ -1,6 +1,7 @@
 // Public endpoint: vendor submits an application for a tournament.
 // Saves to vendor_registrations and notifies the organizer + the vendor.
 
+import { brandedResendFetch } from "../_shared/brandEmail.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
@@ -119,7 +120,7 @@ Deno.serve(async (req) => {
     </td></tr>
   </table>
 </body></html>`;
-        await fetch("https://api.resend.com/emails", {
+        await brandedResendFetch( {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${RESEND_API_KEY}` },
           body: JSON.stringify({
@@ -145,7 +146,7 @@ Deno.serve(async (req) => {
     </td></tr>
   </table>
 </body></html>`;
-        await fetch("https://api.resend.com/emails", {
+        await brandedResendFetch( {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${RESEND_API_KEY}` },
           body: JSON.stringify({

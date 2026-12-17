@@ -1,3 +1,4 @@
+import { brandedResendFetch } from "../_shared/brandEmail.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
@@ -105,7 +106,7 @@ Deno.serve(async (req) => {
           return `<tr><td style="padding:6px;border-bottom:1px solid #eee;">${r.organization_name}</td><td style="padding:6px;border-bottom:1px solid #eee;font-size:12px;">${ts}</td></tr>`;
         }).join("");
 
-        await fetch("https://api.resend.com/emails", {
+        await brandedResendFetch( {
           method: "POST",
           headers: {
             "Content-Type": "application/json",

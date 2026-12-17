@@ -1,3 +1,4 @@
+import { brandedResendFetch } from "../_shared/brandEmail.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { tournamentMoneyOrganization } from "../_shared/tournamentMoneyAccess.ts";
@@ -239,7 +240,7 @@ Deno.serve(async (req) => {
 
         const recipients = organizerEmail ? [organizerEmail] : [];
         if (recipients.length > 0) {
-          await fetch("https://api.resend.com/emails", {
+          await brandedResendFetch( {
             method: "POST",
             headers: { "Content-Type": "application/json", Authorization: `Bearer ${RESEND_API_KEY}` },
             body: JSON.stringify({
@@ -268,7 +269,7 @@ Deno.serve(async (req) => {
           .map((t: any) => `• ${t.title}${t.site_published ? " (published)" : ""}`)
           .join("<br/>") || "<em>No tournaments yet</em>";
 
-        await fetch("https://api.resend.com/emails", {
+        await brandedResendFetch( {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${RESEND_API_KEY}` },
           body: JSON.stringify({

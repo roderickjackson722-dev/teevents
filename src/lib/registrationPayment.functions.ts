@@ -1,3 +1,4 @@
+import { brandedResendFetch } from "@/lib/brandEmail";
 import { trustedOrigin } from "@/lib/trustedOrigin";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -150,10 +151,10 @@ export const sendRegistrationPaymentLink = createServerFn({ method: "POST" })
     const emailKey = process.env["RESEND_API_KEY"];
     if (!emailKey) throw new Error("Email service is not configured");
     const playerName = `${registration.first_name} ${registration.last_name}`.trim();
-    const emailResponse = await fetch("https://api.resend.com/emails", {
+    const emailResponse = await brandedResendFetch( {
       method: "POST",
       headers: { Authorization: `Bearer ${emailKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
+      body: JSON.stringify({ brand: { tournament: tournament.title },
         from: "TeeVents Golf Management <info@notifications.teevents.golf>",
         to: [data.recipientEmail],
         reply_to: "info@teevents.golf",

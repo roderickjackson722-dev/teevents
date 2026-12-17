@@ -1,4 +1,6 @@
 # Roadmap (Nov 6 2026 request)
+- [x] Dec 17: Brand styling for every system email through the shared brandEmail module (header, gold line, footer, sender name, green buttons, tournament name); triggers, subjects, copy and links unchanged.
+- [x] Dec 17: Invite welcome screen per Rod's note: tournament name/date/course/role, first and last name, locked email, "Create login and open my dashboard", sign-in for existing accounts, never the new-customer wizard.
 - [x] Dec 17: Payout Settings opens Stripe in a new tab with the exact redirect note and refreshes connection status on return; preserve all fee acknowledgments and connection logic.
 - [x] Dec 17: Admin per-tournament organizer invites use existing tournament-only roles, seven-day one-time links, password or magic-link acceptance, Stripe-aware landing, and pending role edit/resend/revoke; Finance is limited to Money, Transactions, Payouts, Budget, and Reports. Simulated role journeys and 11 focused tests pass; no accounts or messages created.
 - [x] Dec 17: Admin handover composer uses Rod's supplied separate email wording, supports editing, direct sending and copy/paste fallback; no real messages during verification.

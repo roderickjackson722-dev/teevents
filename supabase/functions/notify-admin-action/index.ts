@@ -1,3 +1,4 @@
+import { brandedResendFetch } from "../_shared/brandEmail.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const __esc = (v: unknown) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" } as Record<string, string>)[c]);
 import { requireUser } from "../_shared/auth.ts";
@@ -100,7 +101,7 @@ Deno.serve(async (req) => {
     }
 
     const sendEmail = async (to: string[], emailSubject: string, html: string) => {
-      const res = await fetch("https://api.resend.com/emails", {
+      const res = await brandedResendFetch( {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

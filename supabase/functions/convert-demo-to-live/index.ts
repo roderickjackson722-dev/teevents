@@ -1,6 +1,7 @@
 // Admin-only: marks a demo as converted, generates a one-time conversion token,
 // and sends the prospect the claim email. The real tournament row is created
 // later when the prospect completes signup via claim-converted-tournament.
+import { brandedResendFetch } from "../_shared/brandEmail.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -98,7 +99,7 @@ TeeVents Golf`;
 
     let emailResult: any = { skipped: true };
     if (RESEND_API_KEY) {
-      const r = await fetch("https://api.resend.com/emails", {
+      const r = await brandedResendFetch( {
         method: "POST",
         headers: { Authorization: `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json" },
         body: JSON.stringify({

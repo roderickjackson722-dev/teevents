@@ -1,3 +1,4 @@
+import { brandedResendFetch } from "@/lib/brandEmail";
 import { createServerFn } from '@tanstack/react-start';
 import { partnerRequestSchema, partnerTeamSizes, validatePartnerAnswers } from './partnerRequests.schema';
 export const submitPartnerRequest = createServerFn({method: 'POST'})
@@ -29,7 +30,7 @@ export const submitPartnerRequest = createServerFn({method: 'POST'})
     if (error || !request) throw new Error(error?.code === '23505' ? 'You already have an open partner request for this event. Contact the organizer to update it.' : 'Your request could not be saved. Please try again.');
     let notified = false;
     try {
-      const response = await fetch('https://api.resend.com/emails', {method:'POST',headers:{Authorization:`Bearer ${key}`,'Content-Type':'application/json','Idempotency-Key':`partner-${request.id}`},body:JSON.stringify({from:'TeeVents Golf Management <info@notifications.teevents.golf>',to:[recipient],reply_to:data.email,subject:`Partner request: ${event.title}`,text:[`${data.firstName} ${data.lastName} is looking for ${data.partnersNeeded} partner(s) for a team of ${data.teamSize}.`, `Event: ${event.title}`,`Email: ${data.email}`,`Phone: ${data.phone || 'Not provided'}`,...Object.entries(answers).map(([k,v])=>`${k}: ${v}`),`Message: ${data.message}`, '', 'This is a partner request only. No payment, roster entry or place reservation has been made.',`Review in Players or Registration Management for this event: https://www.teevents.golf/dashboard/players?tournament_id=${event.id}`].join('\n')}),signal:AbortSignal.timeout(15000)});
+      const response = await brandedResendFetch( {method:'POST',headers:{Authorization:`Bearer ${key}`,'Content-Type':'application/json','Idempotency-Key':`partner-${request.id}`},body:JSON.stringify({from:'TeeVents Golf Management <info@notifications.teevents.golf>',to:[recipient],reply_to:data.email,subject:`Partner request: ${event.title}`,text:[`${data.firstName} ${data.lastName} is looking for ${data.partnersNeeded} partner(s) for a team of ${data.teamSize}.`, `Event: ${event.title}`,`Email: ${data.email}`,`Phone: ${data.phone || 'Not provided'}`,...Object.entries(answers).map(([k,v])=>`${k}: ${v}`),`Message: ${data.message}`, '', 'This is a partner request only. No payment, roster entry or place reservation has been made.',`Review in Players or Registration Management for this event: https://www.teevents.golf/dashboard/players?tournament_id=${event.id}`].join('\n')}),signal:AbortSignal.timeout(15000)});
       notified = response.ok;
       if (!response.ok) console.error('Partner notification failed', response.status, await response.text());
     } catch { console.error('Partner notification unavailable'); }

@@ -2,6 +2,7 @@
 // Recipient addresses are resolved server-side from sponsor_registrations so the
 // caller can only email sponsors that belong to the tournament they manage.
 
+import { brandedResendFetch } from "../_shared/brandEmail.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 // Strip active content from organizer-composed HTML before sending.
 function sanitizeEmailHtml(html: unknown): string {
@@ -121,7 +122,7 @@ Deno.serve(async (req) => {
         if (e.attachment?.content) {
           payload.attachments = [{ filename: e.attachment.filename || "tax-receipt.pdf", content: e.attachment.content }];
         }
-        const r = await fetch("https://api.resend.com/emails", {
+        const r = await brandedResendFetch( {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${RESEND_API_KEY}` },
           body: JSON.stringify(payload),

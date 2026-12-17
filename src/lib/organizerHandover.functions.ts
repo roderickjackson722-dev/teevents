@@ -1,3 +1,4 @@
+import { brandedResendFetch } from "@/lib/brandEmail";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -24,7 +25,7 @@ export const sendOrganizerHandoverEmail = createServerFn({ method: "POST" })
     const { supabaseAdmin: admin } = await import("@/integrations/supabase/client.server");
     const { data: tournament, error: tournamentError } = await admin
       .from("tournaments")
-      .select("id, organization_id")
+      .select("id, organization_id, title")
       .eq("id", data.tournamentId)
       .single();
     if (tournamentError || !tournament) throw new Error("Tournament not found.");
@@ -52,14 +53,14 @@ export const sendOrganizerHandoverEmail = createServerFn({ method: "POST" })
 
     let accepted = false;
     try {
-      const response = await fetch("https://api.resend.com/emails", {
+      const response = await brandedResendFetch( {
         method: "POST",
         headers: {
           Authorization: `Bearer ${resendKey}`,
           "Content-Type": "application/json",
           "Idempotency-Key": messageId,
         },
-        body: JSON.stringify({
+        body: JSON.stringify({ brand: { tournament: tournament.title },
           from: "TeeVents Golf Management <info@notifications.teevents.golf>",
           to: [data.email],
           reply_to: "info@teevents.golf",

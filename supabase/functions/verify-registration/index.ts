@@ -1,3 +1,4 @@
+import { brandedResendFetch } from "../_shared/brandEmail.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { sendRegistrantConfirmationEmail, sendNotificationEmails, buildNotificationHtml, buildRegistrationAnswersHtml } from "../_shared/notify.ts";
@@ -66,10 +67,10 @@ async function sendTaxExemptReceipt(
   </td></tr></table>
 </body></html>`;
 
-  await fetch("https://api.resend.com/emails", {
+  await brandedResendFetch( {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${RESEND_API_KEY}` },
-    body: JSON.stringify({ from: `${SENDER_NAME} <${SENDER_EMAIL}>`, to: [recipientEmail], subject: `Tax-Deductible Receipt — ${tournamentTitle}`, html }),
+    body: JSON.stringify({ brand: { tournament: tournamentTitle }, from: `${SENDER_NAME} <${SENDER_EMAIL}>`, to: [recipientEmail], subject: `Tax-Deductible Receipt — ${tournamentTitle}`, html }),
   });
 }
 
@@ -498,7 +499,7 @@ Deno.serve(async (req) => {
 
                 const adminHtml = banner + adminInner;
 
-                await fetch("https://api.resend.com/emails", {
+                await brandedResendFetch( {
                   method: "POST",
                   headers: { "Content-Type": "application/json", Authorization: `Bearer ${RESEND_API_KEY}` },
                   body: JSON.stringify({
@@ -588,7 +589,7 @@ Deno.serve(async (req) => {
             ]);
 
             if (recipients.length > 0) {
-              await fetch("https://api.resend.com/emails", {
+              await brandedResendFetch( {
                 method: "POST",
                 headers: { "Content-Type": "application/json", Authorization: `Bearer ${RESEND_API_KEY}` },
                 body: JSON.stringify({
@@ -600,7 +601,7 @@ Deno.serve(async (req) => {
               });
             }
 
-            await fetch("https://api.resend.com/emails", {
+            await brandedResendFetch( {
               method: "POST",
               headers: { "Content-Type": "application/json", Authorization: `Bearer ${RESEND_API_KEY}` },
               body: JSON.stringify({

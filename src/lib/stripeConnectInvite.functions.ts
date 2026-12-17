@@ -1,3 +1,4 @@
+import { brandedResendFetch } from "@/lib/brandEmail";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -58,9 +59,9 @@ export const sendStripeConnectInvite = createServerFn({ method: "POST" })
     if (pendingError || !pending) throw new Error("Could not record invite. No email was sent.");
     let accepted = false;
     try {
-      const response = await fetch("https://api.resend.com/emails", {
+      const response = await brandedResendFetch( {
         method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", "Idempotency-Key": messageId },
-        body: JSON.stringify({ from: "TeeVents Golf Management <info@notifications.teevents.golf>", to: [email], reply_to: "info@teevents.golf", ...content }),
+        body: JSON.stringify({ brand: { tournament: tournament.title }, from: "TeeVents Golf Management <info@notifications.teevents.golf>", to: [email], reply_to: "info@teevents.golf", ...content }),
         signal: AbortSignal.timeout(15000),
       });
       if (!response.ok) {

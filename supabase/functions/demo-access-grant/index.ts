@@ -1,5 +1,6 @@
 // deno-lint-ignore-file no-explicit-any
 // Admin-only: grant a prospect time-limited, view-only access to a demo dashboard.
+import { brandedResendFetch } from "../_shared/brandEmail.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const corsHeaders = {
@@ -97,7 +98,7 @@ Deno.serve(async (req) => {
         <p>This link expires in ${days} days. No login required &mdash; just enter your email address.</p>
         <p style="margin-top:24px">Best,<br/>Rod Jackson<br/>TeeVents Golf Management</p>
       `;
-      const res = await fetch("https://api.resend.com/emails", {
+      const res = await brandedResendFetch( {
         method: "POST",
         headers: {
           Authorization: `Bearer ${RESEND_API_KEY}`,

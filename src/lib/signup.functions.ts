@@ -1,3 +1,4 @@
+import { brandedResendFetch } from "@/lib/brandEmail";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeaders } from "@tanstack/react-start/server";
 import { signupRequestSchema, intakeSchemaFor, intakeSubject, intakeEmailText, type Kind } from "./intake.schema";
@@ -9,7 +10,7 @@ const esc = (v: unknown) => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&a
 async function resend(payload: Record<string, unknown>): Promise<boolean> {
   const key = process.env["RESEND_API_KEY"];
   if (!key) return false;
-  const res = await fetch("https://api.resend.com/emails", {
+  const res = await brandedResendFetch( {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify({ from: "TeeVents Golf Management <info@notifications.teevents.golf>", ...payload }),

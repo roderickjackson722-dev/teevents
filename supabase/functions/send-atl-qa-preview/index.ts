@@ -3,6 +3,7 @@
 // on future confirmation emails. Uses a fully-populated SAMPLE payload so the
 // demonstration is unmistakable — real registrations will show the actual
 // answers each registrant submitted.
+import { brandedResendFetch } from "../_shared/brandEmail.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { buildNotificationHtml } from "../_shared/notify.ts";
 
@@ -123,7 +124,7 @@ Deno.serve(async (req) => {
     const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
     if (!RESEND_API_KEY) throw new Error("RESEND_API_KEY missing");
 
-    const res = await fetch("https://api.resend.com/emails", {
+    const res = await brandedResendFetch( {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${RESEND_API_KEY}` },
       body: JSON.stringify({

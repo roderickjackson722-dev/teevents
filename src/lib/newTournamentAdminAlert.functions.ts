@@ -1,3 +1,4 @@
+import { brandedResendFetch } from "@/lib/brandEmail";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
@@ -74,7 +75,7 @@ export const notifyAdminNewTournament = createServerFn({ method: "POST" })
         </table>
       </div>`;
 
-    const res = await fetch("https://api.resend.com/emails", {
+    const res = await brandedResendFetch( {
       method: "POST",
       headers: { Authorization: `Bearer ${resendKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({

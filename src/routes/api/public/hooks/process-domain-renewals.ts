@@ -3,6 +3,7 @@
 // - archived (expiry reached, default event end + 60 days): send final notice #2 once;
 //   the CustomDomainRouter redirects visitors to the TeeVents event page.
 // Caller must present the token stored in internal_cron_tokens('domain_renewal').
+import { brandedResendFetch } from "@/lib/brandEmail";
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
 import { noticeDue } from "@/lib/domainRenewal";
@@ -28,7 +29,7 @@ async function send(admin: any, apiKey: string, t: any, to: string, subject: str
   let error: string | null = null;
   let resendId: string | null = null;
   try {
-    const res = await fetch("https://api.resend.com/emails", {
+    const res = await brandedResendFetch( {
       method: "POST",
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({ from: SENDER, to: [to], bcc: [ADMIN_EMAIL], reply_to: ADMIN_EMAIL, subject, html }),

@@ -1,3 +1,4 @@
+import { brandedResendFetch } from "@/lib/brandEmail";
 import sanitizeHtml from "sanitize-html";
 import { audienceFrom, type AudienceFilters, normalizedEmail } from "./emailLibraryRules";
 import { catalogForEvent, renderEmailHtml, replaceVariablesPlain, TEMPLATE_HEADERS, type TemplateKind } from "./emailLibraryContent";
@@ -70,6 +71,6 @@ export async function preference(admin:any, orgId:string,email:string) {
  const saved=await admin.from('enterprise_email_preferences').select('*').eq('organization_id',orgId).eq('email',normalized).single(); if(saved.error) throw new Error("Could not verify email preferences."); return saved.data;
 }
 export async function deliver(key:string,to:string,out:any,idempotencyKey:string) {
- const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:`Bearer ${key}`,'Content-Type':'application/json','Idempotency-Key':idempotencyKey},body:JSON.stringify({from:out.from,reply_to:'info@teevents.golf',to:[to],subject:out.subject,html:out.html})});
+ const response=await brandedResendFetch({method:'POST',headers:{Authorization:`Bearer ${key}`,'Content-Type':'application/json','Idempotency-Key':idempotencyKey},body:JSON.stringify({from:out.from,reply_to:'info@teevents.golf',to:[to],subject:out.subject,html:out.html})});
  if(!response.ok) throw new Error("The email provider did not accept the message. Nothing is marked sent.");
 }

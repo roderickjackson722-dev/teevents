@@ -3,6 +3,7 @@
 // Stores a lead against a published lead magnet, increments its download count,
 // creates a signed download link for the attached file (if any), emails the
 // lead their copy plus a sample offer, and schedules the 3-day follow-up.
+import { brandedResendFetch } from "@/lib/brandEmail";
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
@@ -102,7 +103,7 @@ async function handle(request: Request) {
 
   if (apiKey) {
     const send = (to: string, subject: string, html: string) =>
-      fetch("https://api.resend.com/emails", {
+      brandedResendFetch( {
         method: "POST",
         headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
         body: JSON.stringify({ from: SENDER, to: [to], reply_to: TEAM_INBOX, subject, html }),

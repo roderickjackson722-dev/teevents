@@ -1,3 +1,4 @@
+import { brandedResendFetch } from "../_shared/brandEmail.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
@@ -88,7 +89,7 @@ Deno.serve(async (req) => {
 </html>`;
 
     // Send to coach
-    await fetch("https://api.resend.com/emails", {
+    await brandedResendFetch( {
       method: "POST",
       headers: { Authorization: `Bearer ${resendApiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -122,7 +123,7 @@ Deno.serve(async (req) => {
 </body>
 </html>`;
 
-    await fetch("https://api.resend.com/emails", {
+    await brandedResendFetch( {
       method: "POST",
       headers: { Authorization: `Bearer ${resendApiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({

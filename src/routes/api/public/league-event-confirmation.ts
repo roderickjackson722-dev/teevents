@@ -3,6 +3,7 @@
 // Called from the public registration page (free events), from the Stripe
 // league webhook (paid events), from the league manager dashboard ("resend"),
 // and used for backfilling past registrations.
+import { brandedResendFetch } from "@/lib/brandEmail";
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
 
@@ -126,7 +127,7 @@ async function sendAndLog(
   let resendId: string | null = null;
   let errorMessage: string | null = null;
   try {
-    const res = await fetch("https://api.resend.com/emails", {
+    const res = await brandedResendFetch( {
       method: "POST",
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({ from: SENDER, ...payload }),

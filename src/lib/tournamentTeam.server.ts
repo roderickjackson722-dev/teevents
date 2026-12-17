@@ -1,5 +1,6 @@
 /** Server-only helpers for the per-tournament team management system. */
 
+import { brandedResendFetch } from "@/lib/brandEmail";
 export const TOURNAMENT_TEAM_ROLES = [
   "organizer",
   "admin",
@@ -69,6 +70,29 @@ function teamEmailHtml(opts: {
 </body></html>`;
 }
 
+const escapeEmailText = (value: string) =>
+  value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+export function organizerInviteSubject(tournamentTitle: string) {
+  return `Your ${tournamentTitle} dashboard is ready`;
+}
+
+/** Body of the organizer invite; the shared TeeVents header and footer are added when it is sent. */
+export function organizerInviteEmailHtml(opts: { name?: string | null; tournamentTitle: string; buttonUrl: string }) {
+  const firstName = (opts.name || "").trim().split(/\s+/)[0];
+  const title = escapeEmailText(opts.tournamentTitle);
+  const text = "margin:0 0 16px;color:#1f2937;font-size:16px;line-height:1.6;";
+  return `<div style="padding:28px;">
+  <p style="${text}">${firstName ? `Hi ${escapeEmailText(firstName)},` : "Hi,"}</p>
+  <p style="${text}">Your tournament page for <strong style="color:#1a5c38;">${title}</strong> is built and ready. Use the secure link below to create your login and open your organizer dashboard.</p>
+  <p style="${text}">Inside, the only step left is connecting your Stripe account. That happens on Stripe's secure website, and your registration money goes directly into your account. TeeVents never holds your funds.</p>
+  <div style="text-align:center;margin:28px 0 20px;">
+    <a href="${opts.buttonUrl}" style="display:inline-block;background:#1a5c38;color:#ffffff;padding:14px 32px;border-radius:8px;text-decoration:none;font-weight:700;font-size:16px;">Open my dashboard</a>
+  </div>
+  <p style="margin:0;color:#6b7280;font-size:13px;line-height:1.6;text-align:center;">This secure link expires in 7 days and only works for this email address. If you were not expecting this invitation, you can ignore this email.</p>
+</div>`;
+}
+
 /** Sends a team invitation / access-granted email. Never throws. */
 export async function sendTeamEmail(opts: {
   recipientEmail: string;
@@ -77,23 +101,32 @@ export async function sendTeamEmail(opts: {
   body: string;
   buttonUrl: string;
   buttonText: string;
+  /** Shown at the top of the branded email so the reader knows which tournament it is for. */
+  tournamentTitle?: string | null;
+  /** Tournament Admin and Finance invitations use the branded "dashboard is ready" email. */
+  organizerInvite?: boolean;
 }): Promise<{ sent: boolean; error?: string }> {
   const resendKey = process.env["RESEND_API_KEY"];
   if (!resendKey) return { sent: false, error: "Email service is not configured" };
 
-  const html = teamEmailHtml({
-    ...opts,
-    greeting: opts.recipientName ? `Hi ${opts.recipientName},` : "Hi,",
-  });
+  const organizerInvite = !!opts.organizerInvite && !!opts.tournamentTitle;
+  const html = organizerInvite
+    ? organizerInviteEmailHtml({ name: opts.recipientName, tournamentTitle: opts.tournamentTitle!, buttonUrl: opts.buttonUrl })
+    : teamEmailHtml({
+        ...opts,
+        greeting: opts.recipientName ? `Hi ${opts.recipientName},` : "Hi,",
+      });
+  const subject = organizerInvite ? organizerInviteSubject(opts.tournamentTitle!) : opts.heading;
 
   try {
-    const res = await fetch("https://api.resend.com/emails", {
+    const res = await brandedResendFetch( {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${resendKey}` },
       body: JSON.stringify({
+        brand: { tournament: opts.tournamentTitle || null },
         from: "TeeVents Golf Management <info@notifications.teevents.golf>",
         to: [opts.recipientEmail],
-        subject: opts.heading,
+        subject,
         html,
       }),
     });

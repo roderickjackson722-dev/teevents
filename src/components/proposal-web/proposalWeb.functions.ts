@@ -1,3 +1,4 @@
+import { brandedResendFetch } from "@/lib/brandEmail";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { createClient } from "@supabase/supabase-js";
@@ -123,7 +124,7 @@ async function recordChoice(data:{token:string;program:Program;selectionBoxId?:s
  if(saved.email_sent_at)return {ok:true};
  if(data.acceptance){const {count}=await supabaseAdmin.from("proposal_web_activity").select("id",{count:"exact",head:true}).eq("proposal_id",saved.id).eq("kind","signature");
   if(!count){const encoded=JSON.stringify({program:data.program,...data.acceptance,...(box?{selectionBoxId:box.id}:{})});const values=encoded.length<=2000?[encoded]:Array.from({length:Math.ceil(encoded.length/700)},(_,part)=>JSON.stringify({selectionBoxId:box?.id,part,data:encoded.slice(part*700,(part+1)*700)}));const visit_id=crypto.randomUUID();const {error:se}=await supabaseAdmin.from("proposal_web_activity").insert(values.map(value=>({proposal_id:saved.id,visit_id,kind:"signature",value})));if(se)throw new Error("Your signature could not be saved. Please try again.");}}
- const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:`Bearer ${key}`,"Content-Type":"application/json","Idempotency-Key":`proposal-choice-${saved.id}`},body:JSON.stringify({from:"TeeVents Golf Management <info@notifications.teevents.golf>",...choiceNotification(saved.payload,data.program,saved.chosen_at,data.acceptance,data.selectionBoxId)}),signal:AbortSignal.timeout(15000)});
+ const response=await brandedResendFetch({method:"POST",headers:{Authorization:`Bearer ${key}`,"Content-Type":"application/json","Idempotency-Key":`proposal-choice-${saved.id}`},body:JSON.stringify({from:"TeeVents Golf Management <info@notifications.teevents.golf>",...choiceNotification(saved.payload,data.program,saved.chosen_at,data.acceptance,data.selectionBoxId)}),signal:AbortSignal.timeout(15000)});
  if(!response.ok)throw new Error("Your choice was recorded, but Rod's email was not accepted. Please try the same button again.");
  const {error:ue}=await supabaseAdmin.from("proposal_web_documents").update({acceptance_email_sent_at:new Date().toISOString()}).eq("id",saved.id);
  if(ue)throw new Error("Your choice was recorded and Rod was emailed. Please refresh before retrying.");
@@ -146,7 +147,7 @@ export const sendWebDocument=createServerFn({method:"POST"}).middleware([require
  const bodyText=fillEmail((data.body||"").trim()||defaultEmailBody,name,ev);const subject=fillEmail((data.subject||"").trim()||defaultEmailSubject,name,ev).replace(/[\r\n]/g," ");
  const html=`<div style="font-family:Georgia,serif;color:#1a1a1a;max-width:560px">${bodyText.split(/\n{2,}/).map(p=>`<p>${esc(p).replace(/\n/g,"<br>")}</p>`).join("")}${note?`<p>${esc(note).replace(/\n/g,"<br>")}</p>`:""}<p><a href="${link}" style="display:inline-block;background:#F5A623;color:#1a5c38;padding:12px 20px;border-radius:6px;font-weight:bold;text-decoration:none">View Your Proposal</a></p>${signatureHtml()}</div>`;
  const text=`${bodyText}\n\n${note?note+"\n\n":""}View your proposal: ${link}\n\n${signatureText}`;
- const res=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:`Bearer ${key}`,"Content-Type":"application/json"},body:JSON.stringify({from:"TeeVents Golf Management <info@notifications.teevents.golf>",reply_to:"info@teevents.golf",to:[data.recipientEmail],subject,html,text}),signal:AbortSignal.timeout(15000)});
+ const res=await brandedResendFetch({method:"POST",headers:{Authorization:`Bearer ${key}`,"Content-Type":"application/json"},body:JSON.stringify({from:"TeeVents Golf Management <info@notifications.teevents.golf>",reply_to:"info@teevents.golf",to:[data.recipientEmail],subject,html,text}),signal:AbortSignal.timeout(15000)});
  if(!res.ok){const body=await res.text();console.error(`Proposal send failed [${res.status}]: ${body}`);throw new Error(`The email was not accepted (${res.status}). Nothing was marked Sent.`);}
  const now=new Date().toISOString();
  const {data:upd,error:ue}=await context.supabase.from("proposal_web_documents").update({status:"sent",sent_at:now,sent_to:data.recipientEmail,recipient_email:data.recipientEmail,send_count:(row.send_count||0)+1}).eq("id",row.id).select(COLS).single();

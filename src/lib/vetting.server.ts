@@ -1,4 +1,5 @@
 // Server-only helpers for the signup vetting emails.
+import { brandedResendFetch } from "@/lib/brandEmail";
 export const VETTING_FROM = "TeeVents Golf Management <info@notifications.teevents.golf>";
 export const VETTING_ADMIN_EMAIL = "info@teevents.golf";
 
@@ -24,7 +25,7 @@ export async function sendVettingEmail(admin: any, to: string, subject: string, 
   if (!key) return { ok: false };
   let ok = false; let err: string | null = null; let rid: string | null = null;
   try {
-    const res = await fetch("https://api.resend.com/emails", {
+    const res = await brandedResendFetch( {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify({ from: VETTING_FROM, to: [to], subject, html, reply_to: VETTING_ADMIN_EMAIL }),

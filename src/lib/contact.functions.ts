@@ -1,3 +1,4 @@
+import { brandedResendFetch } from "@/lib/brandEmail";
 import { createServerFn } from "@tanstack/react-start";
 import { contactSchema } from "./contact.schema";
 
@@ -24,7 +25,7 @@ export const sendContactMessage = createServerFn({ method: "POST" })
       if (!verification.ok || !result || typeof result !== "object" || !("success" in result) || result.success !== true) {
         return { ok: false, message: "Please complete a new CAPTCHA and try again." };
       }
-      const sent = await fetch("https://api.resend.com/emails", {
+      const sent = await brandedResendFetch( {
         method: "POST",
         headers: { Authorization: `Bearer ${emailKey}`, "Content-Type": "application/json" },
         body: JSON.stringify({

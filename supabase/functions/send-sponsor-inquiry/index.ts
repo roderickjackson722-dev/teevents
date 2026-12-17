@@ -1,6 +1,7 @@
 // Sends a sponsor inquiry email from the public sponsorship landing page
 // to the tournament's contact email (with a copy to info@teevents.golf).
 
+import { brandedResendFetch } from "../_shared/brandEmail.ts";
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
@@ -99,7 +100,7 @@ Deno.serve(async (req) => {
       <a href="https://www.teevents.golf/sponsor/${escape(tournament.slug || "")}">${escape(tournament.slug || "")}</a></p>
     `;
 
-    const resendRes = await fetch("https://api.resend.com/emails", {
+    const resendRes = await brandedResendFetch( {
       method: "POST",
       headers: {
         Authorization: `Bearer ${RESEND_API_KEY}`,

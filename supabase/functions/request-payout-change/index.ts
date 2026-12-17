@@ -1,6 +1,7 @@
 // Request a payout-method change. Generates a token, stores a pending
 // request in payout_change_requests, and emails the organizer a
 // confirmation link. The change is NOT applied until they click it.
+import { brandedResendFetch } from "../_shared/brandEmail.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { tournamentMoneyOrganization } from "../_shared/tournamentMoneyAccess.ts";
 
@@ -141,7 +142,7 @@ Deno.serve(async (req) => {
     } else {
       try {
         console.log(`Sending payout-change confirmation email to user ${user.id}`);
-        const resp = await fetch("https://api.resend.com/emails", {
+        const resp = await brandedResendFetch( {
           method: "POST",
           headers: {
             Authorization: `Bearer ${resendKey}`,

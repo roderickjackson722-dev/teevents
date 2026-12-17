@@ -1,6 +1,7 @@
 // Server-only helpers for the admin Security & Monitoring dashboard.
 // Never import this file from client code — it is blocked from client bundles.
 
+import { brandedResendFetch } from "@/lib/brandEmail";
 export type Severity = "low" | "medium" | "high" | "critical";
 
 export const ALLOWED_ACTION_TYPES = [
@@ -242,7 +243,7 @@ export async function sendSecurityAlert(admin: any, flag: any) {
       return;
     }
 
-    const res = await fetch("https://api.resend.com/emails", {
+    const res = await brandedResendFetch( {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -285,7 +286,7 @@ export async function sendPlainEmail(to: string, subject: string, html: string) 
   const key = process.env["RESEND_API_KEY"];
   if (!key) return false;
   try {
-    const res = await fetch("https://api.resend.com/emails", {
+    const res = await brandedResendFetch( {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify({

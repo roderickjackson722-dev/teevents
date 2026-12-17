@@ -1,6 +1,7 @@
 // Shared email logger. Every Resend send should call logEmailSend.
 // Best-effort — never throws so it can't break the user-facing email flow.
 
+import { brandedResendFetch } from "./brandEmail.ts";
 export interface LogEmailParams {
   messageId?: string;
   templateName: string;
@@ -58,12 +59,23 @@ export async function sendAndLog(
     });
   }
 
+  // Tournament emails show the tournament name at the top of the branded body.
+  let tournamentTitle: string | null = null;
+  if (logMeta.tournamentId && payload.html) {
+    try {
+      const { data: t } = await supabaseAdmin.from("tournaments").select("title").eq("id", logMeta.tournamentId).maybeSingle();
+      tournamentTitle = t?.title || null;
+    } catch {
+      tournamentTitle = null;
+    }
+  }
+
   try {
-    const res = await fetch("https://api.resend.com/emails", {
+    const res = await brandedResendFetch({
       method: "POST",
       headers: { Authorization: `Bearer ${resendApiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify(payload),
-    });
+    }, { tournament: tournamentTitle });
     const data = await res.json().catch(() => ({}));
 
     if (!res.ok) {

@@ -2,6 +2,7 @@
 // The bid is inserted as `verified=false`. A verification email is sent to the bidder.
 // When clicked, verify-auction-bid marks it verified and updates the auction's current_bid
 // (and applies auto-extend) if it is now the highest verified bid.
+import { brandedResendFetch } from "../_shared/brandEmail.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
@@ -77,7 +78,7 @@ Deno.serve(async (req) => {
           </p>
           <p style="color:#666;font-size:13px">If you didn't place this bid, you can safely ignore this email.</p>
         </div>`;
-      await fetch("https://api.resend.com/emails", {
+      await brandedResendFetch( {
         method: "POST",
         headers: { Authorization: `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json" },
         body: JSON.stringify({

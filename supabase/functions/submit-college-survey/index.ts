@@ -1,3 +1,4 @@
+import { brandedResendFetch } from "../_shared/brandEmail.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
@@ -101,7 +102,7 @@ Deno.serve(async (req) => {
           <table style="border-collapse:collapse;font-family:Arial,sans-serif;font-size:13px;">${answersHtml}</table>
           <p style="margin-top:16px;font-size:12px;color:#666;">Automated notification from TeeVents.</p>`;
       const send = async (payload: Record<string, unknown>) => {
-        const res = await fetch("https://api.resend.com/emails", {
+        const res = await brandedResendFetch( {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${RESEND}` },
           body: JSON.stringify(payload),

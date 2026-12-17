@@ -2,6 +2,7 @@
 // when (end_date or date) + post_event_survey_delay_days has passed.
 // Idempotent: each tournament's post_event_survey_sent_at is set after a successful pass.
 
+import { brandedResendFetch } from "../_shared/brandEmail.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { cronGuard } from "../_shared/cronAuth.ts";
 
@@ -111,10 +112,10 @@ Deno.serve(async (req) => {
         });
 
         try {
-          const resp = await fetch("https://api.resend.com/emails", {
+          const resp = await brandedResendFetch( {
             method: "POST",
             headers: { "Content-Type": "application/json", Authorization: `Bearer ${RESEND_API_KEY}` },
-            body: JSON.stringify({
+            body: JSON.stringify({ brand: { tournament: t.title },
               from: `${SENDER_NAME} <${SENDER_EMAIL}>`,
               to: [r.email],
               subject,

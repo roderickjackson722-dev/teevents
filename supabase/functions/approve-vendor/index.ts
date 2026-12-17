@@ -2,6 +2,7 @@
 // On approve: optionally generate a Stripe payment link (5% platform fee via Connect routing)
 // and email the vendor. On deny: email the vendor with a polite note.
 
+import { brandedResendFetch } from "../_shared/brandEmail.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { safeOrigin, safeReturnUrl, trustedOriginFor } from "../_shared/safeOrigin.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -252,7 +253,7 @@ Deno.serve(async (req) => {
   </table>
 </body></html>`;
 
-        await fetch("https://api.resend.com/emails", {
+        await brandedResendFetch( {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${RESEND_API_KEY}` },
           body: JSON.stringify({

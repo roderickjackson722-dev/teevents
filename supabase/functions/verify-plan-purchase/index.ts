@@ -1,3 +1,4 @@
+import { brandedResendFetch } from "../_shared/brandEmail.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { buildNotificationHtml } from "../_shared/notify.ts";
@@ -70,7 +71,7 @@ Deno.serve(async (req) => {
         session.metadata?.promo_code ? `🏷️ <strong>Promo Code:</strong> ${session.metadata.promo_code}` : "",
       ].filter(Boolean));
 
-      const adminEmailPromise = fetch("https://api.resend.com/emails", {
+      const adminEmailPromise = brandedResendFetch( {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -87,7 +88,7 @@ Deno.serve(async (req) => {
       // 2. Send welcome email to buyer
       const welcomeHtml = buildWelcomeHtml(customerName.split(" ")[0] || "there", plan);
 
-      const welcomeEmailPromise = fetch("https://api.resend.com/emails", {
+      const welcomeEmailPromise = brandedResendFetch( {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

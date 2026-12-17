@@ -2,6 +2,7 @@
 // vendor registration as paid, records a platform_transaction, and emails
 // a confirmation. Idempotent on repeat hits.
 
+import { brandedResendFetch } from "../_shared/brandEmail.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { notifyPlatformFallbackForConfirmedSession, assertSessionAccountForTournament } from "../_shared/connectRouting.ts";
@@ -148,7 +149,7 @@ Deno.serve(async (req) => {
           (existing as any).booth_location ? `<strong>Booth location:</strong> ${(existing as any).booth_location}` : "",
           `Thanks!<br/>— The TeeVents Team`,
         ].filter(Boolean) as string[], vendorAnswersHtml);
-        await fetch("https://api.resend.com/emails", {
+        await brandedResendFetch( {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${RESEND_API_KEY}` },
           body: JSON.stringify({
@@ -171,7 +172,7 @@ Deno.serve(async (req) => {
             `<strong>Contact:</strong> ${(existing as any).contact_name} &lt;${(existing as any).contact_email}&gt;`,
             (existing as any).booth_location ? `<strong>Booth:</strong> ${(existing as any).booth_location}` : "",
           ].filter(Boolean) as string[], vendorAnswersHtml);
-          await fetch("https://api.resend.com/emails", {
+          await brandedResendFetch( {
             method: "POST",
             headers: { "Content-Type": "application/json", Authorization: `Bearer ${RESEND_API_KEY}` },
             body: JSON.stringify({

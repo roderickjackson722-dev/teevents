@@ -13,7 +13,16 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Mail, ShieldCheck } from "lucide-react";
+import { CalendarDays, Loader2, Mail, MapPin } from "lucide-react";
+import logoBlack from "@/assets/logo-black.png";
+
+/** "2027-05-04" → "May 4, 2027" without a time-zone shift. */
+function formatInviteDate(value: string | null | undefined) {
+  if (!value) return "";
+  const [year, month, day] = String(value).slice(0, 10).split("-").map(Number);
+  if (!year || !month || !day) return "";
+  return new Date(year, month - 1, day).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+}
 
 const AcceptTeamInvitation = () => {
   const [params] = useSearchParams();
@@ -27,7 +36,8 @@ const AcceptTeamInvitation = () => {
   const [loading, setLoading] = useState(true);
   const [invite, setInvite] = useState<any>(null);
   const [error, setError] = useState("");
-  const [fullName, setFullName] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState<"password" | "magiclink" | null>(null);
   const [requesting, setRequesting] = useState(false);
@@ -45,7 +55,9 @@ const AcceptTeamInvitation = () => {
         if (!res?.valid) setError(res?.reason || "This invitation is not valid.");
         else {
           setInvite(res);
-          setFullName(res.name || "");
+          const parts = String(res.name || "").trim().split(/\s+/).filter(Boolean);
+          setFirstName(parts[0] || "");
+          setLastName(parts.slice(1).join(" "));
         }
       } catch (err: any) {
         setError(err.message);
@@ -56,26 +68,55 @@ const AcceptTeamInvitation = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
 
-  const handleAccept = async (method: "password" | "magiclink") => {
-    setSubmitting(method);
+  const openDashboard = (res: any) => {
+    navigate(tournamentInviteLanding({ role: res.role, tournamentId: res.tournamentId, stripeConnected: res.stripeConnected }));
+  };
+
+  /** New person: create the login, sign in, and go straight to this tournament. */
+  const handleCreateLogin = async () => {
+    setSubmitting("password");
     try {
-      const res: any = await accept({ data: { token, password, fullName, method } });
-      if (method === "magiclink") {
-        if (!res?.tokenHash) throw new Error("The secure sign-in link was not returned.");
-        const { error: signInError } = await supabase.auth.verifyOtp({ type: "magiclink", token_hash: res.tokenHash });
-        if (signInError) throw signInError;
-      } else if (res?.createdAccount) {
-        const { error: signInError } = await supabase.auth.signInWithPassword({ email: res.email, password });
-        if (signInError) {
-          toast({ title: "Account created", description: "Please sign in with your new password." });
-          navigate("/login");
-          return;
-        }
+      const fullName = `${firstName.trim()} ${lastName.trim()}`.trim();
+      const res: any = await accept({ data: { token, password, fullName, method: "password" } });
+      const { error: signInError } = await supabase.auth.signInWithPassword({ email: res.email, password });
+      if (signInError) {
+        toast({ title: "Login created", description: "Please sign in with your new password." });
+        navigate("/get-started?mode=signin");
+        return;
       }
-      toast({ title: "You're in!", description: "This tournament is now in your dashboard." });
-      navigate(tournamentInviteLanding({ role: res.role, tournamentId: res.tournamentId, stripeConnected: res.stripeConnected }));
+      openDashboard(res);
     } catch (err: any) {
-      toast({ title: "Couldn't accept invitation", description: err.message, variant: "destructive" });
+      toast({ title: "Couldn't create your login", description: err.message, variant: "destructive" });
+    } finally {
+      setSubmitting(null);
+    }
+  };
+
+  /** Existing account: prove the password first, then open this tournament. */
+  const handleSignIn = async () => {
+    setSubmitting("password");
+    try {
+      const { error: signInError } = await supabase.auth.signInWithPassword({ email: invite.email, password });
+      if (signInError) throw new Error("That password didn't match this email. Try again or use the secure email link.");
+      const res: any = await accept({ data: { token, method: "password" } });
+      openDashboard(res);
+    } catch (err: any) {
+      toast({ title: "Couldn't sign you in", description: err.message, variant: "destructive" });
+    } finally {
+      setSubmitting(null);
+    }
+  };
+
+  const handleSecureLink = async () => {
+    setSubmitting("magiclink");
+    try {
+      const res: any = await accept({ data: { token, method: "magiclink" } });
+      if (!res?.tokenHash) throw new Error("The secure sign-in link was not returned.");
+      const { error: signInError } = await supabase.auth.verifyOtp({ type: "magiclink", token_hash: res.tokenHash });
+      if (signInError) throw signInError;
+      openDashboard(res);
+    } catch (err: any) {
+      toast({ title: "Couldn't sign you in", description: err.message, variant: "destructive" });
     } finally {
       setSubmitting(null);
     }
@@ -95,8 +136,11 @@ const AcceptTeamInvitation = () => {
     }
   };
 
+  const eventDate = formatInviteDate(invite?.tournamentDate);
+  const canCreate = firstName.trim().length > 0 && lastName.trim().length > 0 && password.length >= 8;
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted/30 px-4 py-16">
+    <div className="flex min-h-screen items-center justify-center bg-muted/30 px-4 py-10 sm:py-16">
       <Card className="w-full max-w-md">
         {loading ? (
           <CardContent className="flex items-center justify-center py-16">
@@ -105,6 +149,7 @@ const AcceptTeamInvitation = () => {
         ) : error ? (
           <>
             <CardHeader>
+              <img src={logoBlack} alt="TeeVents" className="mx-auto mb-2 h-14 w-14 object-contain" />
               <CardTitle>This invitation link is no longer available</CardTitle>
               <CardDescription>{error} You can ask the TeeVents admin for a fresh secure link.</CardDescription>
             </CardHeader>
@@ -118,43 +163,68 @@ const AcceptTeamInvitation = () => {
           </>
         ) : (
           <>
-            <CardHeader>
-              <div className="mb-2 flex items-center gap-2 text-primary">
-                <ShieldCheck className="h-5 w-5" />
-                <span className="text-sm font-semibold">Tournament team invitation</span>
-              </div>
-              <p className="text-sm font-medium text-foreground">{invite.tournamentTitle}</p>
-              <p className="text-xs text-muted-foreground">Invited by {invite.inviterName} · {tournamentRoleLabel(invite.role)} access</p>
-              <CardTitle className="pt-3">Your tournament page is ready</CardTitle>
+            <CardHeader className="text-center">
+              <img src={logoBlack} alt="TeeVents" className="mx-auto mb-2 h-14 w-14 object-contain" />
+              <p data-testid="invite-tournament" className="font-display text-3xl font-bold leading-tight text-foreground break-words">{invite.tournamentTitle}</p>
+              {(eventDate || invite.courseName) && (
+                <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 pt-1 text-sm text-muted-foreground">
+                  {eventDate && <span className="inline-flex items-center gap-1.5"><CalendarDays className="h-4 w-4 shrink-0" />{eventDate}</span>}
+                  {invite.courseName && <span className="inline-flex items-center gap-1.5"><MapPin className="h-4 w-4 shrink-0" />{invite.courseName}</span>}
+                </div>
+              )}
+              <p className="pt-1 text-sm font-semibold text-primary">Your role: {tournamentRoleLabel(invite.role)}</p>
+              <CardTitle className="pt-4 text-xl">{invite.hasAccount ? "Sign in to open your dashboard" : "Your tournament page is ready."}</CardTitle>
               <CardDescription className="leading-relaxed">
-                Create your login to access your organizer dashboard. The final step inside is connecting your Stripe account so registration money goes directly to you.
+                {invite.hasAccount
+                  ? "You already have a TeeVents login for this email. Sign in and this tournament opens in your dashboard."
+                  : "Create your login to access your organizer dashboard. The final step inside is connecting your Stripe account so registration money goes directly to you."}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
+              {!invite.hasAccount && (
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label htmlFor="first-name">First name</Label>
+                    <Input id="first-name" autoComplete="given-name" value={firstName} onChange={(event) => setFirstName(event.target.value)} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="last-name">Last name</Label>
+                    <Input id="last-name" autoComplete="family-name" value={lastName} onChange={(event) => setLastName(event.target.value)} />
+                  </div>
+                </div>
+              )}
               <div className="space-y-2">
                 <Label htmlFor="invite-email">Email</Label>
-                <Input id="invite-email" type="email" value={invite.email} readOnly />
+                <Input id="invite-email" type="email" value={invite.email} readOnly disabled className="disabled:opacity-100 bg-muted" />
               </div>
-              {!invite.hasAccount && (
+              <div className="space-y-2">
+                <Label htmlFor="password">{invite.hasAccount ? "Password" : "Create password"}</Label>
+                <Input
+                  id="password"
+                  type="password"
+                  autoComplete={invite.hasAccount ? "current-password" : "new-password"}
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  placeholder={invite.hasAccount ? "" : "At least 8 characters"}
+                />
+              </div>
+              {invite.hasAccount ? (
                 <>
-                  <div className="space-y-2">
-                    <Label htmlFor="name">Your name</Label>
-                    <Input id="name" value={fullName} onChange={(event) => setFullName(event.target.value)} />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="password">Create a password</Label>
-                    <Input id="password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="At least 8 characters" />
-                  </div>
-                  <Button className="w-full" onClick={() => handleAccept("password")} disabled={!!submitting || password.length < 8}>
+                  <Button className="h-12 w-full text-base" onClick={handleSignIn} disabled={!!submitting || !password}>
                     {submitting === "password" && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                    Create account & sign in
+                    Sign in and open my dashboard
+                  </Button>
+                  <Button variant="outline" className="w-full" onClick={handleSecureLink} disabled={!!submitting}>
+                    {submitting === "magiclink" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Mail className="mr-2 h-4 w-4" />}
+                    Forgot your password? Continue with secure link
                   </Button>
                 </>
+              ) : (
+                <Button className="h-12 w-full text-base" onClick={handleCreateLogin} disabled={!!submitting || !canCreate}>
+                  {submitting === "password" && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  Create login and open my dashboard
+                </Button>
               )}
-              <Button variant={invite.hasAccount ? "default" : "outline"} className="w-full" onClick={() => handleAccept("magiclink")} disabled={!!submitting}>
-                {submitting === "magiclink" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Mail className="mr-2 h-4 w-4" />}
-                Continue with secure email link
-              </Button>
               <p className="text-center text-xs text-muted-foreground">This invitation works only for {invite.email}, expires in 7 days, and can be used once.</p>
             </CardContent>
           </>

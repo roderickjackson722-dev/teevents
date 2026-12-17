@@ -1,3 +1,4 @@
+import { brandedResendFetch } from "../_shared/brandEmail.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 
 const corsHeaders = {
@@ -42,7 +43,7 @@ serve(async (req) => {
         <p style="white-space:pre-wrap;background:#f9fafb;padding:12px;border-radius:6px;">${escape(notes || "(none)")}</p>
       </div>`;
 
-    const r = await fetch("https://api.resend.com/emails", {
+    const r = await brandedResendFetch( {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

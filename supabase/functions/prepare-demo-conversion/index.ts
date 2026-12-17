@@ -1,6 +1,7 @@
 // Admin-only: marks a real demo tournament ready for conversion, generates a one-time
 // time-limited conversion token (72h real / 24h test-mode), records optional discount,
 // deletes mock data on real sends, and emails the prospect a claim/signup link.
+import { brandedResendFetch } from "../_shared/brandEmail.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -151,7 +152,7 @@ ${offer ? `\n${offer}\n` : ""}
     let emailResult: any = { skipped: true };
     const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
     if (RESEND_API_KEY) {
-      const r = await fetch("https://api.resend.com/emails", {
+      const r = await brandedResendFetch( {
         method: "POST",
         headers: { Authorization: `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json" },
         body: JSON.stringify({

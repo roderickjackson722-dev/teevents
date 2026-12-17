@@ -1,3 +1,4 @@
+import { brandedResendFetch } from "../_shared/brandEmail.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const NOTIFY_EMAIL = "info@teevents.golf";
@@ -98,7 +99,7 @@ Deno.serve(async (req) => {
       visitCount,
     });
 
-    const res = await fetch("https://api.resend.com/emails", {
+    const res = await brandedResendFetch( {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

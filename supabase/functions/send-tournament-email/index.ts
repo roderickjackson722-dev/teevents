@@ -2,6 +2,7 @@
 // of a tournament. Auth: caller must be a member of the tournament's organization
 // (or an admin). Logs every send to public.day_of_emails.
 
+import { brandedResendFetch } from "../_shared/brandEmail.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
@@ -156,10 +157,10 @@ Deno.serve(async (req) => {
     const errors: string[] = [];
     for (const r of recipients as any[]) {
       try {
-        const resp = await fetch("https://api.resend.com/emails", {
+        const resp = await brandedResendFetch( {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${RESEND_API_KEY}` },
-          body: JSON.stringify({
+          body: JSON.stringify({ brand: { tournament: t.title },
             from: `${SENDER_NAME} <${SENDER_EMAIL}>`,
             to: [r.email],
             subject,

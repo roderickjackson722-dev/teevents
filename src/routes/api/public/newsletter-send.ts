@@ -3,6 +3,7 @@
 //   test -> only the provided test_email (or the caller's own email)
 //   send -> every active newsletter subscriber
 // Every email carries a one-click unsubscribe link built from the subscriber token.
+import { brandedResendFetch } from "@/lib/brandEmail";
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
 
@@ -72,7 +73,7 @@ async function sendAndLog(
   let errorMessage: string | null = null;
   let resendId: string | null = null;
   try {
-    const res = await fetch("https://api.resend.com/emails", {
+    const res = await brandedResendFetch( {
       method: "POST",
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({ from: SENDER, reply_to: REPLY_TO, ...payload }),

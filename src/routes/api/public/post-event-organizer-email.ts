@@ -10,6 +10,7 @@
 // POST body:
 //   {}                                        -> cron sweep
 //   { tournament_id, force?, test_email? }     -> manual / test send
+import { brandedResendFetch } from "@/lib/brandEmail";
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
 
@@ -135,7 +136,7 @@ async function sendAndLog(
   let errorMessage: string | null = null;
   let resendId: string | null = null;
   try {
-    const res = await fetch("https://api.resend.com/emails", {
+    const res = await brandedResendFetch( {
       method: "POST",
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({ from: SENDER, ...payload }),

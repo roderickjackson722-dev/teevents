@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import SendPreviewDialog from "@/components/enterprise/SendPreviewDialog";
 import { brandEmailHtml, whiteLabelFrom } from "@/lib/whiteLabel";
+import { teeventsEmailPreviewHtml } from "@/lib/brandEmail";
 import { dayBeforeAllRecipients, templateEmailRecipients } from "@/lib/sendPreview";
 import { toast } from "sonner";
 import { useTournamentIdParam, pickTournamentId, getPreferredTournamentId } from "@/hooks/useTournamentIdParam";
@@ -882,7 +883,10 @@ export default function EmailTemplateEditor({ requirePreview = false }: { requir
   const previewConfig = templateKind === "day_before" ? normalizeDayBefore(config) : config;
   /** Saved Enterprise course branding replaces the TeeVents footer exactly as the real send does. */
   const whiteLabel = whiteLabelFrom(tournaments.find((x: any) => x.id === selectedTournament));
-  const brandHtml = (html: string) => brandEmailHtml(html, whiteLabel);
+  const selectedTournamentTitle = (tournaments.find((x: any) => x.id === selectedTournament) as any)?.title || null;
+  /** Course-branded events keep their own look; every other email shows the TeeVents header and footer it is sent with. */
+  const brandHtml = (html: string) =>
+    whiteLabel ? brandEmailHtml(html, whiteLabel) : teeventsEmailPreviewHtml(html, { tournament: selectedTournamentTitle });
   /** One player's filled-in subject and email, built the same way as the live preview. */
   const renderPreviewFor = (regId: string | null) => {
     const reg = registrations.find((r: any) => r.id === regId) || registrations[0];

@@ -1,3 +1,4 @@
+import { brandedResendFetch } from "../_shared/brandEmail.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { logEmailSend } from "../_shared/emailLogger.ts";
@@ -209,10 +210,10 @@ serve(async (req) => {
       messageId, templateName: "admin-tournament-invite-send",
       recipientEmail: emailLc, subject, status: "pending", source: "admin-send-tournament-invitation",
     });
-    const res = await fetch("https://api.resend.com/emails", {
+    const res = await brandedResendFetch( {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${RESEND_API_KEY}` },
-      body: JSON.stringify({
+      body: JSON.stringify({ brand: { tournament: t.title },
         from: "TeeVents Golf Management <info@notifications.teevents.golf>",
         to: [emailLc], subject, html,
       }),

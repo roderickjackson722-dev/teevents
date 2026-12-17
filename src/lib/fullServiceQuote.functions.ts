@@ -1,3 +1,4 @@
+import { brandedResendFetch } from "@/lib/brandEmail";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { quoteSubmissionSchema } from "./fullServiceQuote.schema";
@@ -27,7 +28,7 @@ export const submitFullServiceQuote = createServerFn({ method: "POST" })
         },
         send: async (id, answers, submittedAt) => {
           if (!emailKey) throw new Error("Email unavailable");
-          const response = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${emailKey}`, "Content-Type": "application/json", "Idempotency-Key": `full-service-quote-${id}` }, body: JSON.stringify({ from: "TeeVents Golf Management <info@notifications.teevents.golf>", to: ["info@teevents.golf"], reply_to: answers.email, subject: "Full Service Management quote inquiry", text: quoteEmailText(answers, submittedAt) }), signal: AbortSignal.timeout(15000) });
+          const response = await brandedResendFetch( { method: "POST", headers: { Authorization: `Bearer ${emailKey}`, "Content-Type": "application/json", "Idempotency-Key": `full-service-quote-${id}` }, body: JSON.stringify({ from: "TeeVents Golf Management <info@notifications.teevents.golf>", to: ["info@teevents.golf"], reply_to: answers.email, subject: "Full Service Management quote inquiry", text: quoteEmailText(answers, submittedAt) }), signal: AbortSignal.timeout(15000) });
           if (!response.ok) throw new Error("Email provider did not accept the message");
           const result = await response.json() as { id?: string };
           if (!result.id) throw new Error("Missing email receipt");

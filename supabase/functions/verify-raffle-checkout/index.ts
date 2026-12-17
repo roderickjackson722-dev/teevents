@@ -1,4 +1,5 @@
 // Verify a raffle Stripe Checkout session and issue ticket numbers.
+import { brandedResendFetch } from "../_shared/brandEmail.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { notifyPlatformFallbackForConfirmedSession, assertSessionAccountForTournament } from "../_shared/connectRouting.ts";
@@ -98,7 +99,7 @@ Deno.serve(async (req) => {
           <p>Your ticket number${qty > 1 ? "s" : ""}: <strong>${ticketNumbers.join(", ")}</strong></p>
           <p>We'll email you if your ticket is drawn. Good luck!</p>
         </div>`;
-      await fetch("https://api.resend.com/emails", {
+      await brandedResendFetch( {
         method: "POST",
         headers: { Authorization: `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json" },
         body: JSON.stringify({

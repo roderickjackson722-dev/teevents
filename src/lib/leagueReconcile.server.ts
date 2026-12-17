@@ -12,6 +12,7 @@
  * on a 5-minute background schedule, and whenever a manager opens the Payments tab.
  * The manual "Reconcile with Stripe" button just calls the same code path.
  */
+import { brandedResendFetch } from "@/lib/brandEmail";
 import { actualStripeFeeCents } from "./leagueFees";
 
 const SENDER = "TeeVents Golf Management <info@notifications.teevents.golf>";
@@ -35,7 +36,7 @@ async function sendEmail(to: string[], subject: string, html: string) {
   const recipients = [...new Set(to.filter(Boolean).map((e) => e.trim().toLowerCase()))];
   if (!key || recipients.length === 0) return false;
   try {
-    const resp = await fetch("https://api.resend.com/emails", {
+    const resp = await brandedResendFetch( {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify({ from: SENDER, to: recipients, subject, html }),

@@ -1,3 +1,4 @@
+import { brandedResendFetch } from "../_shared/brandEmail.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { logEmailSend } from "../_shared/emailLogger.ts";
@@ -147,7 +148,7 @@ serve(async (req) => {
           status: "pending", source: "admin-set-temp-password",
         });
         try {
-          const res = await fetch("https://api.resend.com/emails", {
+          const res = await brandedResendFetch( {
             method: "POST",
             headers: { "Content-Type": "application/json", Authorization: `Bearer ${RESEND_API_KEY}` },
             body: JSON.stringify({

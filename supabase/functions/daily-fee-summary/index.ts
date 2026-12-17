@@ -1,3 +1,4 @@
+import { brandedResendFetch } from "../_shared/brandEmail.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { cronGuard } from "../_shared/cronAuth.ts";
 
@@ -101,7 +102,7 @@ Deno.serve(async (req) => {
     const resendKey = Deno.env.get("RESEND_API_KEY");
     if (!resendKey) throw new Error("RESEND_API_KEY not configured");
 
-    const resp = await fetch("https://api.resend.com/emails", {
+    const resp = await brandedResendFetch( {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

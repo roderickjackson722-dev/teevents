@@ -1,3 +1,4 @@
+import { brandedResendFetch } from "@/lib/brandEmail";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -39,7 +40,7 @@ export const sendOnboardingSummary = createServerFn({ method: "POST" })
       `Event page choice: ${tb.onboarding_choice === "Build it yourself" ? "Edit your event page with the same dashboard tools we use" : tb.onboarding_choice || "Not selected"}`,
     ];
     const needed = [...(ev.name ? [] : ["Event details"]), ...(tb.logo ? [] : ["Event logo"])];
-    const send = (to: string[], subject: string, text: string) => fetch("https://api.resend.com/emails", {
+    const send = (to: string[], subject: string, text: string) => brandedResendFetch( {
       method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify({ from: FROM, to, subject, text, ...(email && to[0] === "info@teevents.golf" ? { reply_to: email } : {}) }),
       signal: AbortSignal.timeout(15000),

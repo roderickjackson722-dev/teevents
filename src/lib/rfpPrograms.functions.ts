@@ -1,3 +1,4 @@
+import { brandedResendFetch } from "@/lib/brandEmail";
 import { safeAppOrigin, safeReturnPath } from "@/lib/safeOrigin";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
@@ -28,7 +29,7 @@ const FROM_EMAIL = "TeeVents <info@teevents.golf>";
 async function sendEmail(to: string, subject: string, html: string) {
   const key = process.env["RESEND_API_KEY"];
   if (!key) return { ok: false, error: "Email service is not configured" };
-  const res = await fetch("https://api.resend.com/emails", {
+  const res = await brandedResendFetch( {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify({ from: FROM_EMAIL, to, subject, html }),

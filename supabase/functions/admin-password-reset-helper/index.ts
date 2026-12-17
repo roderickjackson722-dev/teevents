@@ -1,3 +1,4 @@
+import { brandedResendFetch } from "../_shared/brandEmail.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -108,7 +109,7 @@ serve(async (req) => {
       let emailed = false;
       const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
       if (sendEmail && RESEND_API_KEY) {
-        const res = await fetch("https://api.resend.com/emails", {
+        const res = await brandedResendFetch( {
           method: "POST",
           headers: {
             Authorization: `Bearer ${RESEND_API_KEY}`,

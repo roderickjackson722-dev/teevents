@@ -1,6 +1,7 @@
 // Sends a bulk email to a filtered set of vendor registrations for one tournament.
 // Each recipient gets an individual email (To: header is just them).
 
+import { brandedResendFetch } from "../_shared/brandEmail.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
@@ -126,7 +127,7 @@ Deno.serve(async (req) => {
     </td></tr>
   </table>
 </body></html>`;
-        const r = await fetch("https://api.resend.com/emails", {
+        const r = await brandedResendFetch( {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${RESEND_API_KEY}` },
           body: JSON.stringify({

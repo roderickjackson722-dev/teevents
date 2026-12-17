@@ -1,5 +1,6 @@
 // Sends a welcome email to a newly-signed-up organizer (free OR paid),
 // with an optional white-glove setup-service offer driven by platform_settings.
+import { brandedResendFetch } from "../_shared/brandEmail.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 const __esc = (v: unknown) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" } as Record<string, string>)[c]);
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -153,7 +154,7 @@ serve(async (req) => {
     const html = `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1a1a1a;line-height:1.6;padding:20px">${bodyHtml}</div>`;
     const text = bodyHtml.replace(/<[^>]+>/g, "").replace(/\n\s*\n/g, "\n\n");
 
-    const r = await fetch("https://api.resend.com/emails", {
+    const r = await brandedResendFetch( {
       method: "POST",
       headers: { Authorization: `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -180,7 +181,7 @@ serve(async (req) => {
   </table>
   <p>🔗 <a href="https://www.teevents.golf/admin">View in Admin Dashboard</a></p>
 </div>`;
-    await fetch("https://api.resend.com/emails", {
+    await brandedResendFetch( {
       method: "POST",
       headers: { Authorization: `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify({

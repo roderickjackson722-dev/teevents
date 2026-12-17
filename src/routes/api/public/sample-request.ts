@@ -1,6 +1,7 @@
 // Receives "Request a Sample" qualification form submissions from the public
 // site, stores them, and emails the TeeVents team plus a confirmation to the
 // prospect. Public endpoint — validate everything here.
+import { brandedResendFetch } from "@/lib/brandEmail";
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
@@ -121,7 +122,7 @@ async function handle(request: Request) {
       .join("");
 
     const send = (to: string, subject: string, html: string) =>
-      fetch("https://api.resend.com/emails", {
+      brandedResendFetch( {
         method: "POST",
         headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
         body: JSON.stringify({ from: SENDER, to: [to], reply_to: TEAM_INBOX, subject, html }),

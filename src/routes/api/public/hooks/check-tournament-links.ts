@@ -7,6 +7,7 @@
 // QR-code variant), verifies the page returns 200, resolves to the correct
 // tournament, and does not render a "tournament not found" state. Results land
 // in public.link_check_logs; failures trigger an alert email to info@teevents.golf.
+import { brandedResendFetch } from "@/lib/brandEmail";
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
 
@@ -200,7 +201,7 @@ async function handle(request: Request) {
 </td></tr></table></body></html>`;
 
     try {
-      await fetch("https://api.resend.com/emails", {
+      await brandedResendFetch( {
         method: "POST",
         headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
         body: JSON.stringify({ from: SENDER, to: [ALERT_TO], subject, html }),

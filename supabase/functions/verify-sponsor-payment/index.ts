@@ -1,3 +1,4 @@
+import { brandedResendFetch } from "../_shared/brandEmail.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { brandEmailHtml, brandSender, loadWhiteLabel } from "../_shared/whiteLabel.ts";
@@ -207,10 +208,10 @@ Deno.serve(async (req) => {
               `📧 ${reg.contact_email}`,
             ], sponsorAnswersHtmlAdmin);
 
-            await fetch("https://api.resend.com/emails", {
+            await brandedResendFetch( {
               method: "POST",
               headers: { "Content-Type": "application/json", Authorization: `Bearer ${RESEND_API_KEY}` },
-              body: JSON.stringify({
+              body: JSON.stringify({ brand: { tournament: tournament?.title },
                 from: `${SENDER_NAME} <${SENDER_EMAIL}>`,
                 to: ["info@teevents.golf"],
                 subject: `New Sponsor — ${reg.company_name} — ${tournament?.title || "Tournament"}`,
@@ -259,10 +260,10 @@ Deno.serve(async (req) => {
 </html>`;
 
             const sponsorWl = await loadWhiteLabel(supabaseAdmin, tournamentId);
-            await fetch("https://api.resend.com/emails", {
+            await brandedResendFetch( {
               method: "POST",
               headers: { "Content-Type": "application/json", Authorization: `Bearer ${RESEND_API_KEY}` },
-              body: JSON.stringify({
+              body: JSON.stringify({ brand: { tournament: tournament?.title },
                 from: brandSender(`${SENDER_NAME} <${SENDER_EMAIL}>`, sponsorWl),
                 to: [reg.contact_email],
                 subject: `Sponsorship Confirmed — ${tournament?.title || "Tournament"}`,

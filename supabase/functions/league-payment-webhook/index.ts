@@ -2,6 +2,7 @@
 // and connected-account (membership / event fee) checkout.session.completed events, plus
 // account.updated (to flip organization_payout_methods.stripe_onboarding_complete for the
 // real-time banner in the League Overview tab).
+import { brandedResendFetch } from "../_shared/brandEmail.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import {
@@ -24,7 +25,7 @@ async function sendConfirmationEmail(opts: {
   const key = Deno.env.get("RESEND_API_KEY");
   if (!key || !opts.to) return;
   try {
-    await fetch("https://api.resend.com/emails", {
+    await brandedResendFetch( {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify({

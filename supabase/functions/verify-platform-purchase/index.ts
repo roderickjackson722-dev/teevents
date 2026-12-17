@@ -1,3 +1,4 @@
+import { brandedResendFetch } from "../_shared/brandEmail.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { buildNotificationHtml } from "../_shared/notify.ts";
@@ -95,7 +96,7 @@ Deno.serve(async (req) => {
         </div>
       `;
 
-      const customerEmailPromise = fetch("https://api.resend.com/emails", {
+      const customerEmailPromise = brandedResendFetch( {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${RESEND_API_KEY}` },
         body: JSON.stringify({
@@ -115,7 +116,7 @@ Deno.serve(async (req) => {
         orderId ? `🆔 Order ID: ${orderId}` : "",
       ].filter(Boolean));
 
-      const adminEmailPromise = fetch("https://api.resend.com/emails", {
+      const adminEmailPromise = brandedResendFetch( {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${RESEND_API_KEY}` },
         body: JSON.stringify({

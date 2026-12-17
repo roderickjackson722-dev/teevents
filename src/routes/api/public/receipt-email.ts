@@ -1,6 +1,7 @@
 // Sends an organizer-authored payment receipt email to a single recipient.
 // The organizer edits and previews the receipt in Email Templates first, so this
 // route only verifies the caller owns the event and hands the HTML to Resend.
+import { brandedResendFetch } from "@/lib/brandEmail";
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
 
@@ -89,7 +90,7 @@ async function handle(request: Request) {
     .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
     .replace(/(href|src)\s*=\s*(["'])\s*(javascript|data|vbscript):[^"']*\2/gi, '$1="#"');
 
-  const res = await fetch("https://api.resend.com/emails", {
+  const res = await brandedResendFetch( {
     method: "POST",
     headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
     body: JSON.stringify({

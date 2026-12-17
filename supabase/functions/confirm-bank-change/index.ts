@@ -1,6 +1,7 @@
 // Validates a bank-change verification token (GET) and applies it (POST).
 // On POST: promotes pending_bank_last4/brand into the live fields, clears
 // the pending state, and restores is_verified based on Stripe payouts_enabled.
+import { brandedResendFetch } from "../_shared/brandEmail.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
@@ -88,7 +89,7 @@ Deno.serve(async (req) => {
     const resendKey = Deno.env.get("RESEND_API_KEY");
     if (resendKey) {
       try {
-        await fetch("https://api.resend.com/emails", {
+        await brandedResendFetch( {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${resendKey}` },
           body: JSON.stringify({

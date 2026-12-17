@@ -2,6 +2,7 @@
 // marks the ticket paid (which triggers tickets_sold sync), records a
 // platform_transaction, and emails the attendee with their ticket code(s).
 
+import { brandedResendFetch } from "../_shared/brandEmail.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { notifyPlatformFallbackForConfirmedSession, assertSessionAccountForTournament } from "../_shared/connectRouting.ts";
@@ -171,7 +172,7 @@ Deno.serve(async (req) => {
     </td></tr>
   </table>
 </body></html>`;
-        await fetch("https://api.resend.com/emails", {
+        await brandedResendFetch( {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${RESEND_API_KEY}` },
           body: JSON.stringify({

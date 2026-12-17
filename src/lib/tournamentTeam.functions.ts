@@ -1,3 +1,4 @@
+import { brandedResendFetch } from "@/lib/brandEmail";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
@@ -151,6 +152,7 @@ export const inviteTournamentTeamMember = createServerFn({ method: "POST" })
         body: `You now have <strong>${labelRole(role)}</strong> access to <strong>${tournament.title}</strong> on TeeVents. Sign in and you'll find it listed in your dashboard.`,
         buttonUrl: `${baseUrl}/dashboard`,
         buttonText: "Go to Dashboard",
+        tournamentTitle: tournament.title,
       });
 
       return { success: true, existingUser: true, emailSent: mail.sent, emailError: mail.error ?? null, inviteUrl: `${baseUrl}/dashboard?tournament_id=${data.tournamentId}` };
@@ -182,6 +184,8 @@ export const inviteTournamentTeamMember = createServerFn({ method: "POST" })
       body: `You've been invited to join <strong>${tournament.title}</strong> as a <strong>${labelRole(role)}</strong> on TeeVents. Click below to create your account and get access. This link expires in 7 days.`,
       buttonUrl: `${baseUrl}/accept-team-invitation?token=${token}`,
       buttonText: "Accept Invitation",
+      tournamentTitle: tournament.title,
+      organizerInvite: role === "admin" || role === "finance",
     });
 
     return { success: true, existingUser: false, emailSent: mail.sent, emailError: mail.error ?? null, inviteUrl: `${baseUrl}/accept-team-invitation?token=${token}` };
@@ -309,6 +313,8 @@ export const resendTournamentInvitation = createServerFn({ method: "POST" })
       body: `You've been invited to join <strong>${tournament?.title || "a tournament"}</strong> as a <strong>${labelRole(invite.role)}</strong> on TeeVents. Click below to create your account and get access. This link expires in 7 days.`,
       buttonUrl: `${siteBaseUrl()}/accept-team-invitation?token=${token}`,
       buttonText: "Accept Invitation",
+      tournamentTitle: tournament?.title || null,
+      organizerInvite: invite.role === "admin" || invite.role === "finance",
     });
 
     return { success: true, emailSent: mail.sent, emailError: mail.error ?? null };
@@ -340,7 +346,7 @@ export const getTournamentInvitation = createServerFn({ method: "POST" })
 
     const { data: tournament } = await supabaseAdmin
       .from("tournaments")
-      .select("title, date")
+      .select("title, date, course_name")
       .eq("id", invite.tournament_id)
       .maybeSingle();
 
@@ -360,6 +366,7 @@ export const getTournamentInvitation = createServerFn({ method: "POST" })
       inviterName,
       tournamentTitle: tournament?.title || "Tournament",
       tournamentDate: tournament?.date || null,
+      courseName: tournament?.course_name || null,
     };
   });
 
@@ -495,7 +502,7 @@ export const requestTournamentInvitationReplacement = createServerFn({ method: "
 
     const resendKey = process.env["RESEND_API_KEY"];
     if (!resendKey) return { ok: false as const, error: "The request could not be emailed. Please contact info@teevents.golf." };
-    const response = await fetch("https://api.resend.com/emails", {
+    const response = await brandedResendFetch( {
       method: "POST",
       headers: { Authorization: `Bearer ${resendKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({

@@ -1,6 +1,7 @@
 // Daily email (pg_cron) to info@teevents.golf with every organizer help chat from
 // the last 24 hours. Always sends only to the fixed TeeVents inbox, so no caller
 // data is ever returned.
+import { brandedResendFetch } from "@/lib/brandEmail";
 import { createFileRoute } from "@tanstack/react-router";
 import { isCronRequest, unauthorized } from "@/lib/cronAuth.server";
 
@@ -32,7 +33,7 @@ export const Route = createFileRoute("/api/public/help-chat-daily-summary")({
 
         const key = process.env["RESEND_API_KEY"];
         if (!key) return Response.json({ sent: false });
-        const res = await fetch("https://api.resend.com/emails", {
+        const res = await brandedResendFetch( {
           method: "POST",
           headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
           body: JSON.stringify({

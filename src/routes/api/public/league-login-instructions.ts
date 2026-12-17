@@ -1,6 +1,7 @@
 // Emails league members their login instructions: sign in with their email
 // address or with their 6-character login code. Called from the league manager
 // dashboard (Players tab). Requires a signed-in league manager / platform admin.
+import { brandedResendFetch } from "@/lib/brandEmail";
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
 
@@ -104,7 +105,7 @@ async function handle(request: Request) {
   for (const m of members ?? []) {
     const email = (m as any).email as string | null;
     if (!email) continue;
-    const res = await fetch("https://api.resend.com/emails", {
+    const res = await brandedResendFetch( {
       method: "POST",
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({

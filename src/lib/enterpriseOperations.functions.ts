@@ -1,3 +1,4 @@
+import { brandedResendFetch } from "@/lib/brandEmail";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
@@ -15,7 +16,7 @@ async function requireOrgMember(supabase: any, userId: string, organizationId: s
 }
 
 async function sendEmail(key: string, to: string, subject: string, html: string) {
-  return fetch("https://api.resend.com/emails", {
+  return brandedResendFetch( {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify({ from: FROM, to: [to], subject, html }),

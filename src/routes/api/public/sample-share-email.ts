@@ -2,6 +2,7 @@
 // The admin edits the subject and message in the UI first, so this route only
 // wraps the approved text in the TeeVents branded template and sends it.
 // Platform admins only.
+import { brandedResendFetch } from "@/lib/brandEmail";
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
 import { buildSampleShareEmailHtml } from "@/lib/sampleShareEmail";
@@ -69,7 +70,7 @@ async function handle(request: Request) {
     secondaryColor = (sample as any)?.secondary_color ?? null;
   }
 
-  const res = await fetch("https://api.resend.com/emails", {
+  const res = await brandedResendFetch( {
     method: "POST",
     headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
     body: JSON.stringify({

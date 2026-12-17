@@ -3,6 +3,7 @@
 // - Atomically marks the token as used to prevent replay/race claims.
 // - Creates a new organization, adds them as owner, reassigns the tournament,
 //   and clears the demo flag.
+import { brandedResendFetch } from "../_shared/brandEmail.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -164,7 +165,7 @@ serve(async (req) => {
   <p>🔗 <a href="https://www.teevents.golf/admin">View Admin Dashboard</a></p>
   <p style="color:#6b7280;font-size:12px">Automated notification from TeeVents.</p>
 </div>`;
-      fetch("https://api.resend.com/emails", {
+      brandedResendFetch( {
         method: "POST",
         headers: { Authorization: `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json" },
         body: JSON.stringify({

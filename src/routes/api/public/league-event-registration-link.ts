@@ -2,6 +2,7 @@
 // The link opens a code-entry page where the member enters their 6-character
 // login code to unlock registration (their personal code is included too).
 // Requires a signed-in league manager / platform admin.
+import { brandedResendFetch } from "@/lib/brandEmail";
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
 
@@ -143,7 +144,7 @@ async function handle(request: Request) {
     const email = (m as any).email as string | null;
     if (!email) continue;
     const code = ((m as any).scoring_code || "") as string;
-    const res = await fetch("https://api.resend.com/emails", {
+    const res = await brandedResendFetch( {
       method: "POST",
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({

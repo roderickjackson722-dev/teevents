@@ -1,3 +1,4 @@
+import { brandedResendFetch } from "../_shared/brandEmail.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const __esc = (v: unknown) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" } as Record<string, string>)[c]);
 
@@ -27,7 +28,7 @@ async function sendEmail(to: string | string[], subject: string, body: string) {
     console.warn("RESEND_API_KEY missing");
     return;
   }
-  const res = await fetch("https://api.resend.com/emails", {
+  const res = await brandedResendFetch( {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify({ from: SENDER, to: Array.isArray(to) ? to : [to], subject, html: body }),

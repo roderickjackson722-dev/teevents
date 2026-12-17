@@ -1,6 +1,7 @@
 // Admin-only: bypass email confirmation and force a payout-method change
 // for any organization. Logs to admin_payout_overrides + payout_audit_log
 // and notifies the organizer by email.
+import { brandedResendFetch } from "../_shared/brandEmail.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
@@ -118,7 +119,7 @@ Deno.serve(async (req) => {
         }
 
         if (ownerEmails.length > 0) {
-          await fetch("https://api.resend.com/emails", {
+          await brandedResendFetch( {
             method: "POST",
             headers: {
               Authorization: `Bearer ${resendKey}`,

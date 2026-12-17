@@ -1,4 +1,5 @@
 // Cron: find raffles past draw_time and randomly draw a winner.
+import { brandedResendFetch } from "../_shared/brandEmail.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { cronGuard } from "../_shared/cronAuth.ts";
 
@@ -47,7 +48,7 @@ Deno.serve(async (req) => {
           <p>Hi ${winner.buyer_name}, your ticket <strong>#${winner.ticket_number}</strong> was drawn for <strong>${r.item_name}</strong>.</p>
           <p>The event organizer will reach out shortly to arrange your prize.</p>
         </div>`;
-      await fetch("https://api.resend.com/emails", {
+      await brandedResendFetch( {
         method: "POST",
         headers: { Authorization: `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json" },
         body: JSON.stringify({

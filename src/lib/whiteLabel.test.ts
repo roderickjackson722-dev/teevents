@@ -30,7 +30,9 @@ describe("course branding", () => {
     const base = { invoice_number: "INV-1", billing_name: "A", billing_address: "B", amount_cents: 100, due_date: "2026-11-01" } as any;
     const named = buildInvoiceEmail({ ...base, organization_name: "Pine Hills GC" });
     expect(named.subject).toBe("Invoice INV-1 from Pine Hills GC");
-    expect(named.html).not.toContain("TeeVents");
+    // The invoice is issued in the organization's name; "TeeVents" appears only in the shared email header and footer.
+    expect(named.html).toContain('<strong style="color:#1a5c38">Pine Hills GC</strong>');
+    expect(named.html.split("tv-content")[1].split("</td></tr><tr><td align=\"center\" style=\"background:#fbf8f1")[0]).not.toContain("TeeVents");
     const unnamed = buildInvoiceEmail({ ...base, organization_name: "" });
     expect(unnamed.subject).toBe("Invoice INV-1 from TeeVents");
     expect(unnamed.html).toContain("TeeVents Golf Management");

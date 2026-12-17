@@ -25,6 +25,16 @@ export function canTournamentRoleOpenPath(role: string | null | undefined, url: 
   return FINANCE_PATHS.has(pathname);
 }
 
+/** Tournament Admin and Finance are customers handed a tournament: they always start on the welcome screen. */
+export function isOrganizerInviteRole(role: string | null | undefined) {
+  return role === "admin" || role === "finance";
+}
+
+/** The link in every invite email: it carries the token in the path so it survives any sign-in state. */
+export function tournamentInviteLink(baseUrl: string, token: string) {
+  return `${baseUrl.replace(/\/+$/, "")}/invite/${encodeURIComponent(token)}`;
+}
+
 export function tournamentInviteLanding({ role, tournamentId, stripeConnected }: {
   role: string;
   tournamentId: string;

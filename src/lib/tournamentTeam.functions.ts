@@ -1,5 +1,6 @@
 import { brandedResendFetch } from "@/lib/brandEmail";
 import { createServerFn } from "@tanstack/react-start";
+import { isOrganizerInviteRole, tournamentInviteLink } from "@/lib/tournamentAccess";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 /** Team members + pending invitations for one tournament. */
@@ -122,8 +123,11 @@ export const inviteTournamentTeamMember = createServerFn({ method: "POST" })
 
     const baseUrl = siteBaseUrl();
     const existing = await findAuthUserByEmail(supabaseAdmin, data.email);
+    // A customer handed a tournament always gets the secure welcome link, even when the
+    // email already has a login, so the button can never fall through to new-customer signup.
+    const organizerInvite = isOrganizerInviteRole(role);
 
-    if (existing) {
+    if (existing && !organizerInvite) {
       const { error } = await supabaseAdmin.from("tournament_roles").upsert(
         {
           user_id: existing.id,
@@ -150,7 +154,7 @@ export const inviteTournamentTeamMember = createServerFn({ method: "POST" })
         recipientName: data.name,
         heading: `You've been added to ${tournament.title}`,
         body: `You now have <strong>${labelRole(role)}</strong> access to <strong>${tournament.title}</strong> on TeeVents. Sign in and you'll find it listed in your dashboard.`,
-        buttonUrl: `${baseUrl}/dashboard`,
+        buttonUrl: `${baseUrl}/get-started?mode=signin`,
         buttonText: "Go to Dashboard",
         tournamentTitle: tournament.title,
       });
@@ -182,13 +186,14 @@ export const inviteTournamentTeamMember = createServerFn({ method: "POST" })
       recipientName: data.name,
       heading: `You're invited to ${tournament.title}`,
       body: `You've been invited to join <strong>${tournament.title}</strong> as a <strong>${labelRole(role)}</strong> on TeeVents. Click below to create your account and get access. This link expires in 7 days.`,
-      buttonUrl: `${baseUrl}/accept-team-invitation?token=${token}`,
+      buttonUrl: tournamentInviteLink(baseUrl, token),
       buttonText: "Accept Invitation",
       tournamentTitle: tournament.title,
-      organizerInvite: role === "admin" || role === "finance",
+      organizerInvite,
+      hasAccount: !!existing,
     });
 
-    return { success: true, existingUser: false, emailSent: mail.sent, emailError: mail.error ?? null, inviteUrl: `${baseUrl}/accept-team-invitation?token=${token}` };
+    return { success: true, existingUser: false, hasAccount: !!existing, emailSent: mail.sent, emailError: mail.error ?? null, inviteUrl: tournamentInviteLink(baseUrl, token) };
   });
 
 /** Updates a team member's role (or an outstanding invitation's role). */
@@ -270,7 +275,7 @@ export const resendTournamentInvitation = createServerFn({ method: "POST" })
   .handler(async ({ data, context }: any) => {
     const { userId } = context;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { labelRole, siteBaseUrl, generateInviteToken, sendTeamEmail } = await import(
+    const { labelRole, siteBaseUrl, generateInviteToken, sendTeamEmail, findAuthUserByEmail } = await import(
       "./tournamentTeam.server"
     );
 
@@ -311,10 +316,11 @@ export const resendTournamentInvitation = createServerFn({ method: "POST" })
       recipientName: invite.name,
       heading: `You're invited to ${tournament?.title || "a TeeVents tournament"}`,
       body: `You've been invited to join <strong>${tournament?.title || "a tournament"}</strong> as a <strong>${labelRole(invite.role)}</strong> on TeeVents. Click below to create your account and get access. This link expires in 7 days.`,
-      buttonUrl: `${siteBaseUrl()}/accept-team-invitation?token=${token}`,
+      buttonUrl: tournamentInviteLink(siteBaseUrl(), token),
       buttonText: "Accept Invitation",
       tournamentTitle: tournament?.title || null,
-      organizerInvite: invite.role === "admin" || invite.role === "finance",
+      organizerInvite: isOrganizerInviteRole(invite.role),
+      hasAccount: !!(await findAuthUserByEmail(supabaseAdmin, invite.email)),
     });
 
     return { success: true, emailSent: mail.sent, emailError: mail.error ?? null };

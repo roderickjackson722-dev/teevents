@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useServerFn } from "@tanstack/react-start";
 import {
   getTournamentInvitation,
@@ -26,7 +26,9 @@ function formatInviteDate(value: string | null | undefined) {
 
 const AcceptTeamInvitation = () => {
   const [params] = useSearchParams();
-  const token = params.get("token") || "";
+  // New links carry the token in the path (/invite/<token>); earlier emails used ?token=.
+  const { token: pathToken } = useParams<{ token: string }>();
+  const token = pathToken || params.get("token") || "";
   const navigate = useNavigate();
   const { toast } = useToast();
   const fetchInvite = useServerFn(getTournamentInvitation);

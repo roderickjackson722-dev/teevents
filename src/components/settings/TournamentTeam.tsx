@@ -125,7 +125,7 @@ export function TournamentTeam({ initialTournamentId, showTournamentPicker = fal
         description: res?.existingUser
           ? `${form.email} now has ${roleLabel(form.role)} access to this tournament.`
           : res?.emailSent
-            ? `We emailed ${form.email} an invitation link.`
+            ? `We emailed ${form.email} a secure link to ${res?.hasAccount ? "sign in" : "create a login"} and open this tournament.`
             : `Invitation created, but the email could not be sent${res?.emailError ? `: ${res.emailError}` : "."}`,
       });
       setDialogOpen(false);

@@ -51,7 +51,7 @@ export default function OrganizerInviteDialog({ tournament, open, onOpenChange }
       const link = result?.inviteUrl || "";
       if (link) setSecureLink(link);
       if (result?.emailSent) {
-        toast.success(result.existingUser ? "Secure access email sent" : "Secure organizer invite sent");
+        toast.success(result.hasAccount ? "Secure sign-in invite sent" : "Secure organizer invite sent");
       } else {
         toast.error(`Invite saved, but its email was not sent${result?.emailError ? `: ${result.emailError}` : "."} Copy the secure link below instead.`);
       }

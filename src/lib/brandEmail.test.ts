@@ -47,11 +47,14 @@ describe("TeeVents email brand styling", () => {
 
   it("uses the redesigned organizer invite wording", () => {
     expect(organizerInviteSubject("Spring Classic")).toBe("Your Spring Classic dashboard is ready");
-    const html = organizerInviteEmailHtml({ name: "Dana Brooks", tournamentTitle: "Spring Classic", buttonUrl: "https://www.teevents.golf/accept-team-invitation?token=t" });
+    const html = organizerInviteEmailHtml({ name: "Dana Brooks", tournamentTitle: "Spring Classic", buttonUrl: "https://www.teevents.golf/invite/t" });
     expect(html).toContain("Hi Dana,");
     expect(html).toContain("Use the secure link below to create your login and open your organizer dashboard.");
     expect(html).toContain("TeeVents never holds your funds.");
     expect(html).toContain(">Open my dashboard</a>");
+    expect(html).toContain('href="https://www.teevents.golf/invite/t"');
+    const existing = organizerInviteEmailHtml({ name: "Dana Brooks", tournamentTitle: "Spring Classic", buttonUrl: "https://www.teevents.golf/invite/t", hasAccount: true });
+    expect(existing).toContain("Use the secure link below to sign in and open your organizer dashboard.");
     expect(html).toContain("This secure link expires in 7 days and only works for this email address. If you were not expecting this invitation, you can ignore this email.");
   });
 });

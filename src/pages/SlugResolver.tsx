@@ -12,7 +12,7 @@ const RESERVED = new Set([
   "day-of","trips","pricing","plans","golf-leagues","sample","demo","help","features","faq",
   "privacy","terms","unsubscribe","claim","book","scan","score","survey","refund","flyer",
   "compare","nonprofits","sales","enterprise-pricing","enterprise-overview","oauth","confirm-bank-change",
-  "confirm-payout-change","force-password-change","reset-password","accept-invitation",
+  "confirm-payout-change","force-password-change","reset-password","accept-invitation","accept-team-invitation","invite",
   "golf-tournament-software","charity-golf-tournament-planning","golf-fundraiser-management",
   "what-is-a-scramble","charity-golf-tournament-guide","golf-tournament-formats","custom-golf-tournament-website",
   "golf-tournament-sponsor-management","live-scoring-golf-tournaments","eventbrite-vs-golf-tournament-software",

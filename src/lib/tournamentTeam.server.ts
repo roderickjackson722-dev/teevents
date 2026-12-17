@@ -78,13 +78,13 @@ export function organizerInviteSubject(tournamentTitle: string) {
 }
 
 /** Body of the organizer invite; the shared TeeVents header and footer are added when it is sent. */
-export function organizerInviteEmailHtml(opts: { name?: string | null; tournamentTitle: string; buttonUrl: string }) {
+export function organizerInviteEmailHtml(opts: { name?: string | null; tournamentTitle: string; buttonUrl: string; hasAccount?: boolean }) {
   const firstName = (opts.name || "").trim().split(/\s+/)[0];
   const title = escapeEmailText(opts.tournamentTitle);
   const text = "margin:0 0 16px;color:#1f2937;font-size:16px;line-height:1.6;";
   return `<div style="padding:28px;">
   <p style="${text}">${firstName ? `Hi ${escapeEmailText(firstName)},` : "Hi,"}</p>
-  <p style="${text}">Your tournament page for <strong style="color:#1a5c38;">${title}</strong> is built and ready. Use the secure link below to create your login and open your organizer dashboard.</p>
+  <p style="${text}">Your tournament page for <strong style="color:#1a5c38;">${title}</strong> is built and ready. Use the secure link below to ${opts.hasAccount ? "sign in" : "create your login"} and open your organizer dashboard.</p>
   <p style="${text}">Inside, the only step left is connecting your Stripe account. That happens on Stripe's secure website, and your registration money goes directly into your account. TeeVents never holds your funds.</p>
   <div style="text-align:center;margin:28px 0 20px;">
     <a href="${opts.buttonUrl}" style="display:inline-block;background:#1a5c38;color:#ffffff;padding:14px 32px;border-radius:8px;text-decoration:none;font-weight:700;font-size:16px;">Open my dashboard</a>
@@ -105,13 +105,15 @@ export async function sendTeamEmail(opts: {
   tournamentTitle?: string | null;
   /** Tournament Admin and Finance invitations use the branded "dashboard is ready" email. */
   organizerInvite?: boolean;
+  /** The invited email already has a TeeVents login, so the email says "sign in". */
+  hasAccount?: boolean;
 }): Promise<{ sent: boolean; error?: string }> {
   const resendKey = process.env["RESEND_API_KEY"];
   if (!resendKey) return { sent: false, error: "Email service is not configured" };
 
   const organizerInvite = !!opts.organizerInvite && !!opts.tournamentTitle;
   const html = organizerInvite
-    ? organizerInviteEmailHtml({ name: opts.recipientName, tournamentTitle: opts.tournamentTitle!, buttonUrl: opts.buttonUrl })
+    ? organizerInviteEmailHtml({ name: opts.recipientName, tournamentTitle: opts.tournamentTitle!, buttonUrl: opts.buttonUrl, hasAccount: !!opts.hasAccount })
     : teamEmailHtml({
         ...opts,
         greeting: opts.recipientName ? `Hi ${opts.recipientName},` : "Hi,",

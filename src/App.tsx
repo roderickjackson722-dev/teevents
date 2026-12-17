@@ -466,6 +466,7 @@ const App = () => (
           <Route path="/flyer" element={<RetiredPage note="Archived flyer with old Starter/Premium plans and fees. Do not share."><Flyer /></RetiredPage>} />
           <Route path="/accept-invitation" element={<AcceptInvitation />} />
           <Route path="/accept-team-invitation" element={<AcceptTeamInvitation />} />
+          <Route path="/invite/:token" element={<AcceptTeamInvitation />} />
           <Route path="/force-password-change" element={<ForcePasswordChange />} />
            <Route path="/nonprofits" element={<Nonprofits />} />
           <Route path="/plans" element={<Plans />} />

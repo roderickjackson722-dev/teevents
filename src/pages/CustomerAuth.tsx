@@ -1,3 +1,5 @@
+import { loadTournamentTeamContext } from "@/lib/tournamentTeamContext";
+import { tournamentInviteLanding } from "@/lib/tournamentAccess";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -152,6 +154,13 @@ const CustomerAuth = () => {
       return;
     }
     if (!data || data.length === 0) {
+      // Someone invited to a single tournament has no workspace of their own:
+      // open that tournament, never the new-customer setup.
+      const team = await loadTournamentTeamContext(userId);
+      if (team) {
+        navigate(tournamentInviteLanding({ role: team.role, tournamentId: team.tournamentId, stripeConnected: true }));
+        return;
+      }
       navigate("/create-workspace");
       return;
     }

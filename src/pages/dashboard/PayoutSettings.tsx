@@ -6,21 +6,23 @@ import { supabase } from "@/integrations/supabase/client";
 import { useOrgContext } from "@/hooks/useOrgContext";
 import {
   CreditCard, CheckCircle2, Loader2, AlertCircle, Mail, Shield,
-  Banknote, ExternalLink, History, RefreshCw, Building2, FileCheck,
+  ExternalLink, History, RefreshCw,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { hasStripeConnectionConsent, stripeConnectionAcknowledgments } from "@/lib/stripeConnectConsent";
+import { eventPlatformFeePercent, feePercentLabel, type PlanFeeEvent } from "@/lib/payoutPlanFee";
+import { pickTournamentId } from "@/hooks/useTournamentIdParam";
+
+type PayoutEvent = PlanFeeEvent & { id: string; title: string | null; date: string | null };
 
 interface PayoutMethod {
   id: string;
@@ -82,7 +84,7 @@ export default function PayoutSettings() {
     }
   };
   const [payoutMethod, setPayoutMethod] = useState<PayoutMethod | null>(null);
-  const [mailingAddress, setMailingAddress] = useState("");
+  const [events, setEvents] = useState<PayoutEvent[]>([]);
   const [selectedMethod, setSelectedMethod] = useState<"stripe" | "check">("check");
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
   const [activityLogs, setActivityLogs] = useState<ActivityLog[]>([]);
@@ -90,16 +92,20 @@ export default function PayoutSettings() {
   const [disconnecting, setDisconnecting] = useState(false);
   const [showChangeBankModal, setShowChangeBankModal] = useState(false);
   const [changingBank, setChangingBank] = useState(false);
-  const [savingCheck, setSavingCheck] = useState(false);
-  const [pendingMethod, setPendingMethod] = useState<"stripe" | "check" | null>(null);
 
   // Legal acknowledgment state
   const [ackFee, setAckFee] = useState(false);
-  const [ackEscrow, setAckEscrow] = useState(false);
   const [showStripeConfirmModal, setShowStripeConfirmModal] = useState(false);
 
-  // Persist pending method + ackFee across navigation/reloads
-  const persistKey = org?.orgId ? `payout-pending-${org.orgId}` : null;
+  // The event in context decides whether its plan carries a TeeVents platform fee.
+  const currentEvent = events.find((e) => e.id === pickTournamentId(events, searchParams.get("tournament_id"))) ?? null;
+  const feePercent = eventPlatformFeePercent(
+    currentEvent,
+    org?.pricingModel === "enterprise" || org?.enterpriseSubscriptionStatus === "active",
+  );
+  const showFeeAck = feePercent > 0;
+  const feeLabel = feePercentLabel(feePercent);
+  const feeAckOk = !showFeeAck || ackFee;
 
   const readFunctionError = async (error: any, fallback: string) => {
     if (!error) return fallback;
@@ -119,52 +125,29 @@ export default function PayoutSettings() {
       fetchAuditLogs();
       fetchOrgSettings();
       fetchActivityLogs();
-
-      // Restore persisted pending state
-      try {
-        const raw = localStorage.getItem(`payout-pending-${org.orgId}`);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed.pendingMethod) setPendingMethod(parsed.pendingMethod);
-          if (typeof parsed.ackFee === "boolean") setAckFee(parsed.ackFee);
-          if (typeof parsed.ackEscrow === "boolean") setAckEscrow(parsed.ackEscrow);
-        }
-      } catch { /* ignore */ }
+      fetchEvents();
+      setAckFee(false);
     }
   }, [org?.orgId]);
 
-  // Persist whenever ack state or pending method changes
-  useEffect(() => {
-    if (!persistKey) return;
-    if (pendingMethod) {
-      localStorage.setItem(persistKey, JSON.stringify({ pendingMethod, ackFee, ackEscrow }));
-    } else {
-      localStorage.removeItem(persistKey);
-    }
-  }, [persistKey, pendingMethod, ackFee, ackEscrow]);
+  const fetchEvents = async () => {
+    const { data } = await supabase
+      .from("tournaments")
+      .select("id, title, date, pricing_model, flat_rate_enabled, is_enterprise, platform_fee_percent")
+      .eq("organization_id", org!.orgId)
+      .order("id");
+    setEvents((data as unknown as PayoutEvent[]) ?? []);
+  };
 
   const fetchOrgSettings = async () => {
     const { data } = await supabase
       .from("organizations")
-      .select("payout_method, mailing_address")
+      .select("payout_method")
       .eq("id", org!.orgId)
       .single();
     if (data) {
       setSelectedMethod((data as any).payout_method === "stripe" ? "stripe" : "check");
-      setMailingAddress((data as any).mailing_address || "");
     }
-  };
-
-  const beginMethodSelection = (method: "stripe" | "check") => {
-    setPendingMethod(method);
-    setAckFee(false);
-    setAckEscrow(false);
-  };
-
-  const clearPendingMethod = () => {
-    setPendingMethod(null);
-    setAckFee(false);
-    setAckEscrow(false);
   };
 
   const fetchPayoutMethodAndSync = async () => {
@@ -279,12 +262,14 @@ export default function PayoutSettings() {
         await logAudit("stripe_verified", { summary: "Stripe account verified and active" });
         await logActivity("stripe_verified", "Stripe account verified and active");
       }
-      fetchPayoutMethodAndSync();
+      await fetchPayoutMethodAndSync();
       fetchAuditLogs();
       fetchActivityLogs();
     } catch {
-      fetchPayoutMethodAndSync();
+      await fetchPayoutMethodAndSync();
     }
+    // Let the dashboard banner re-check right away instead of on its next timer.
+    window.dispatchEvent(new Event("teevents:stripe-status"));
   };
 
   const handleStripeConnect = async () => {
@@ -292,8 +277,8 @@ export default function PayoutSettings() {
       toast.error("Please acknowledge all five Stripe connection statements before continuing.");
       return;
     }
-    if (!ackFee) {
-      toast.error("Please acknowledge the 6% platform fee before continuing.");
+    if (!feeAckOk) {
+      toast.error(`Please acknowledge the ${feeLabel} platform fee before continuing.`);
       return;
     }
     setConnectingStripe(true);
@@ -309,7 +294,6 @@ export default function PayoutSettings() {
       await logAudit("stripe_onboarding_started", { summary: "Started Stripe Connect onboarding" });
       await logActivity("payout_method_selected", `Selected Stripe Connect as payout method`, { new_method: "stripe" });
       await notifyAdmin("payout_method_selected", `${org?.orgName} selected Stripe Connect as their payout method.`);
-      clearPendingMethod();
       window.location.href = data.url;
     } catch (e: any) {
       toast.error(e?.message || "Something went wrong. Please try again.");
@@ -368,53 +352,9 @@ export default function PayoutSettings() {
   };
 
 
-  const handleSaveCheck = async () => {
-    if (!mailingAddress.trim()) {
-      toast.error("Please enter a mailing address.");
-      return;
-    }
-    if (!ackFee || !ackEscrow) {
-      toast.error("Please acknowledge both checkboxes before saving.");
-      return;
-    }
-    if (!org?.orgId) return;
-    setSavingCheck(true);
-    const oldMethod = selectedMethod;
-    const { error } = await supabase
-      .from("organizations")
-      .update({ payout_method: "check", mailing_address: mailingAddress.trim() } as any)
-      .eq("id", org.orgId);
-    if (error) {
-      toast.error("Failed to save check payout settings.");
-    } else {
-      setSelectedMethod("check");
-      toast.success("Check payout method saved. Request payouts from the Finances page.");
-      await logAudit("check_method_set", { summary: `Check payout method set. Address: ${mailingAddress.trim()}` });
-      await logActivity("payout_method_selected", `Changed payout method from ${oldMethod} to Check`, {
-        old_method: oldMethod,
-        new_method: "check",
-        mailing_address: mailingAddress.trim(),
-      });
-      await notifyAdmin("payout_method_selected", `${org?.orgName} selected Check as their payout method.`);
-      clearPendingMethod();
-      fetchAuditLogs();
-      fetchActivityLogs();
-    }
-    setSavingCheck(false);
-  };
-
-  const handleSelectStripe = async () => {
-    if (!ackFee) {
-      toast.error("Please acknowledge the 6% platform fee before continuing.");
-      return;
-    }
-    // Open confirmation modal first
-    setShowStripeConfirmModal(true);
-  };
-
   const confirmActivateStripe = async () => {
-    if (!ackFee) {
-      toast.error("Please acknowledge the 6% platform fee before continuing.");
+    if (!feeAckOk) {
+      toast.error(`Please acknowledge the ${feeLabel} platform fee before continuing.`);
       return;
     }
     if (!org?.orgId) return;
@@ -430,7 +370,6 @@ export default function PayoutSettings() {
     });
     await notifyAdmin("payout_method_selected", `${org?.orgName} switched to Stripe Connect.`);
     setShowStripeConfirmModal(false);
-    clearPendingMethod();
     fetchAuditLogs();
     fetchActivityLogs();
   };
@@ -450,37 +389,11 @@ export default function PayoutSettings() {
     ...auditLogs.map(l => ({ id: l.id, action: l.action, description: l.details?.summary || null, details: l.details, created_at: l.created_at, email: null as string | null, source: "audit" as const })),
   ].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).slice(0, 30);
 
-  // Effective method: only show Stripe if actually configured. Otherwise default to Check.
-  const effectiveMethod: "stripe" | "check" =
-    selectedMethod === "stripe" && stripeConnected ? "stripe" : "check";
-  const MethodIcon = effectiveMethod === "stripe" ? CreditCard : Banknote;
-
-  const methodLabel =
-    effectiveMethod === "stripe" ? "Stripe Connect - Automatic Payouts" : "Check - Manual Payment";
-  const methodDescription =
-    effectiveMethod === "stripe"
-      ? "Payments are split automatically at checkout and sent directly to your connected Stripe account."
-      : "TeeVents holds funds and mails a check upon your request from the Finances page.";
-
   return (
     <div className="max-w-3xl mx-auto space-y-6">
       <div className="mb-2">
         <h1 className="text-3xl font-display font-bold text-foreground">Payout Settings</h1>
-        <p className="text-muted-foreground mt-1">Choose how you receive payments from your tournaments.</p>
-      </div>
-
-      {/* Current Method Banner */}
-      <div className="rounded-xl border-2 border-primary bg-primary/10 p-5 shadow-sm">
-        <div className="flex items-start gap-4">
-          <div className="h-12 w-12 rounded-lg bg-primary text-primary-foreground flex items-center justify-center shrink-0">
-            <MethodIcon className="h-6 w-6" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-xs uppercase tracking-wide font-semibold text-primary mb-1">Current Payout Method</p>
-            <h2 className="text-2xl font-bold text-foreground leading-tight">{methodLabel}</h2>
-            <p className="text-sm text-muted-foreground mt-1">{methodDescription}</p>
-          </div>
-        </div>
+        <p className="text-muted-foreground mt-1">How you receive payments from your tournaments.</p>
       </div>
 
       {/* How Payouts Work */}
@@ -489,16 +402,19 @@ export default function PayoutSettings() {
           <Shield className="h-4 w-4 text-primary" />
           <p className="text-sm font-medium text-foreground">How payouts work</p>
         </div>
-        <ul className="text-xs text-muted-foreground space-y-1 ml-6 list-disc">
-          <li><strong>Stripe Connect (Recommended):</strong> Payments split automatically at checkout — net proceeds go directly to your Stripe account</li>
-          <li><strong>Check:</strong> TeeVents holds funds and mails a check upon your request</li>
-          <li>All methods: 6% platform fee + Stripe processing fee per transaction</li>
-        </ul>
+        <p className="text-xs text-muted-foreground ml-6"><strong>Stripe Connect:</strong> Payments split automatically at checkout. Net proceeds go directly to your Stripe account. TeeVents never holds your money.</p>
       </div>
+
+      {!stripeConnected && (
+        <div>
+          <h2 className="text-xl font-display font-bold text-foreground">Final step: connect your Stripe account</h2>
+          <p className="mt-1 text-sm leading-relaxed text-muted-foreground">Your event page is built. Connecting Stripe is the last step, and it takes about 10 minutes on Stripe's secure website. Your registration money goes directly into your account. TeeVents never holds your funds.</p>
+        </div>
+      )}
 
       {/* ──── Stripe Connect ──── */}
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-        <Card className={`border-2 ${selectedMethod === "stripe" || pendingMethod === "stripe" ? "border-emerald-500/50" : "border-border"}`}>
+        <Card className={`border-2 ${stripeConnected ? "border-emerald-500/50" : "border-border"}`}>
           <CardHeader>
             <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:flex sm:justify-between">
               <div className="flex min-w-0 items-center gap-3">
@@ -507,7 +423,7 @@ export default function PayoutSettings() {
                 </div>
                 <div>
                   <CardTitle className="text-lg">Stripe Connect</CardTitle>
-                  <CardDescription>Recommended — automatic payouts to your bank</CardDescription>
+                  <CardDescription>Automatic payouts to your bank</CardDescription>
                 </div>
               </div>
               {stripeConnected && selectedMethod === "stripe" && (
@@ -562,47 +478,26 @@ export default function PayoutSettings() {
                     </div>
                   </div>
                 )}
-                <div className={`${payoutMethod?.bank_change_status === "pending" ? "bg-muted/40 border-border" : "bg-emerald-50 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-800"} border rounded-lg p-4 space-y-2`}>
-                  <div className={`flex items-center gap-2 ${payoutMethod?.bank_change_status === "pending" ? "text-muted-foreground" : "text-emerald-700 dark:text-emerald-400"}`}>
-                    <CheckCircle2 className="h-4 w-4" />
-                    <span className="text-sm font-medium">
-                      {payoutMethod?.bank_change_status === "pending" ? "Stripe connected (payouts paused pending verification)" : "Stripe connected and verified"}
-                    </span>
+                <div data-testid="stripe-connected-card" className={`${payoutMethod?.bank_change_status === "pending" ? "bg-muted/40 border-border" : "bg-emerald-50 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-800"} border rounded-lg p-4 space-y-3`}>
+                  <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400">
+                    <CheckCircle2 className="h-6 w-6 shrink-0" aria-hidden="true" />
+                    <span className="text-lg font-bold text-foreground">Stripe connected</span>
                   </div>
+                  {payoutMethod?.bank_change_status === "pending" && <p className="text-sm font-medium text-muted-foreground">Payouts are paused pending verification.</p>}
                   <div className="text-sm text-muted-foreground space-y-1">
-                    {payoutMethod?.stripe_account_brand && (
-                      <p><span className="font-medium text-foreground">Bank:</span> {payoutMethod.stripe_account_brand}</p>
-                    )}
-                    {payoutMethod?.stripe_account_last4 && (
-                      <p><span className="font-medium text-foreground">Account:</span> •••• {payoutMethod.stripe_account_last4}</p>
-                    )}
-                    {payoutMethod?.bank_change_status !== "pending" && payoutMethod?.stripe_account_brand && payoutMethod?.stripe_account_last4 && <p className="pt-2 leading-relaxed">Stripe connected and verified. Payouts go to {payoutMethod.stripe_account_brand} ending in {payoutMethod.stripe_account_last4}. TeeVents sees only your bank name and last four digits, never your full account number.</p>}
+                    <p><span className="font-medium text-foreground">Connected account:</span> {org?.orgName}{payoutMethod?.stripe_account_brand && payoutMethod?.stripe_account_last4 ? ` (${payoutMethod.stripe_account_brand} ending in ${payoutMethod.stripe_account_last4})` : ""}</p>
+                    {currentEvent?.title && <p><span className="font-medium text-foreground">Tournament:</span> {currentEvent.title}</p>}
                   </div>
+                  <ul className="text-sm text-foreground space-y-1 list-disc ml-5">
+                    <li>Registration payments now go directly to your Stripe account.</li>
+                    <li>Your first payout clears in 2 to 7 business days after your first registration.</li>
+                    <li>You can disconnect Stripe at any time from this screen.</li>
+                  </ul>
+                  <p className="text-xs text-muted-foreground">TeeVents sees only your bank name and last four digits, never your full account number.</p>
                 </div>
-                {selectedMethod !== "stripe" && pendingMethod === "stripe" && (
-                  <div className="space-y-3 rounded-lg border border-border bg-muted/30 p-4">
-                    <div className="flex items-start gap-3">
-                      <Checkbox
-                        id="ack-fee-stripe-connected"
-                        checked={ackFee}
-                        onCheckedChange={(checked) => setAckFee(checked === true)}
-                      />
-                      <label htmlFor="ack-fee-stripe-connected" className="text-sm text-muted-foreground leading-relaxed cursor-pointer">
-                        I acknowledge and agree that TeeVents charges a <strong className="text-foreground">6% platform fee</strong> on every transaction processed through the platform.
-                      </label>
-                    </div>
-                  </div>
-                )}
                 <div className="flex flex-wrap gap-2">
                   {selectedMethod !== "stripe" && (
-                    <>
-                      <Button variant={pendingMethod === "stripe" && !showStripeConfirmModal ? "secondary" : "outline"} className={pendingMethod === "stripe" && !showStripeConfirmModal ? "money-main-save" : undefined} size="sm" onClick={pendingMethod === "stripe" ? handleSelectStripe : () => beginMethodSelection("stripe")} disabled={pendingMethod === "stripe" && !ackFee}>
-                        {pendingMethod === "stripe" ? "Save & Set as Active" : "Use Stripe Connect"}
-                      </Button>
-                      {pendingMethod === "stripe" && (
-                        <Button variant="outline" size="sm" onClick={clearPendingMethod}>Cancel</Button>
-                      )}
-                    </>
+                    <Button variant="outline" size="sm" onClick={() => setShowStripeConfirmModal(true)}>Use Stripe Connect</Button>
                   )}
                   <Button variant="outline" size="sm" onClick={handleOpenStripeDashboard} disabled={openingDashboard}>
                     {openingDashboard ? <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> : <ExternalLink className="h-3.5 w-3.5 mr-1.5" />}
@@ -612,7 +507,7 @@ export default function PayoutSettings() {
                     <RefreshCw className="h-3.5 w-3.5 mr-1.5" /> Update Bank Account
                   </Button>
                   <Button variant="outline" size="sm" className="text-destructive border-destructive/20" onClick={() => setShowDisconnectModal(true)}>
-                    Disconnect
+                    Disconnect Stripe
                   </Button>
                 </div>
               </>
@@ -627,121 +522,22 @@ export default function PayoutSettings() {
                   <li>Fastest option: no manual work needed</li>
                   <li>Withdraw from Stripe to your bank on your schedule</li>
                 </ul>
-                {pendingMethod === "stripe" && (
-                  <div className="space-y-4 rounded-lg border border-border bg-muted/30 p-4">
-                    <div className="flex items-start gap-3">
-                      <Checkbox
-                        id="ack-fee-stripe"
-                        checked={ackFee}
-                        onCheckedChange={(checked) => setAckFee(checked === true)}
-                      />
-                      <label htmlFor="ack-fee-stripe" className="text-sm text-muted-foreground leading-relaxed cursor-pointer">
-                        I acknowledge and agree that TeeVents charges a <strong className="text-foreground">6% platform fee</strong> on every transaction processed through the platform.
-                      </label>
-                    </div>
-                    <div className="space-y-2">
-                      <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">
-                        Final Step — Confirm & Save Your Payout Method
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        Click below to securely finish connecting your bank account through Stripe. This is the last step required to save Stripe Connect as your payout method.
-                      </p>
-                      <div className="flex flex-wrap gap-2 pt-1">
-                        <Button variant="secondary" onClick={handleStripeConnect} disabled={connectingStripe || !stripeConsentComplete || !ackFee} className="money-main-save">
-                          {connectingStripe ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <CheckCircle2 className="h-4 w-4 mr-2" />}
-                          {stripeStarted ? "Confirm & Finish Stripe Setup" : "Connect with Stripe"}
-                        </Button>
-                        <Button variant="outline" onClick={handleStripeConnect} disabled={connectingStripe || !stripeConsentComplete || !ackFee}>
-                          {connectingStripe ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <CreditCard className="h-4 w-4 mr-2" />}
-                          Save Payment Method
-                        </Button>
-                        <Button variant="outline" onClick={clearPendingMethod}>Cancel</Button>
-                      </div>
-                    </div>
+                {showFeeAck ? (
+                  <div className="flex items-start gap-3 rounded-lg border border-border bg-muted/30 p-4">
+                    <Checkbox id="ack-fee-stripe" checked={ackFee} onCheckedChange={(checked) => setAckFee(checked === true)} />
+                    <label htmlFor="ack-fee-stripe" className="text-sm text-muted-foreground leading-relaxed cursor-pointer">
+                      I acknowledge and agree that TeeVents charges a <strong className="text-foreground">{feeLabel} platform fee</strong> on every transaction processed through the platform.
+                    </label>
                   </div>
+                ) : (
+                  <p className="text-sm text-foreground" data-testid="zero-fee-note">Your plan includes 0% TeeVents platform fees. Stripe processing fees still apply.</p>
                 )}
-                {pendingMethod !== "stripe" && (
-                  <Button variant="outline" disabled={!stripeConsentComplete} onClick={() => beginMethodSelection("stripe")}>
-                    <CreditCard className="h-4 w-4 mr-2" />
-                    Connect with Stripe
-                  </Button>
-                )}
+                <Button variant="secondary" onClick={handleStripeConnect} disabled={connectingStripe || !stripeConsentComplete || !feeAckOk} className="money-main-save">
+                  {connectingStripe ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <CreditCard className="h-4 w-4 mr-2" />}
+                  Connect with Stripe
+                </Button>
               </>
             )}
-          </CardContent>
-        </Card>
-      </motion.div>
-
-      {/* ──── Check ──── */}
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
-        <Card className={`border-2 ${selectedMethod === "check" || pendingMethod === "check" ? "border-amber-500/50" : "border-border"}`}>
-          <CardHeader>
-            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:flex sm:justify-between">
-              <div className="flex min-w-0 items-center gap-3">
-                <div className="h-10 w-10 shrink-0 rounded-lg bg-amber-100 dark:bg-amber-950 flex items-center justify-center">
-                  <FileCheck className="h-5 w-5 text-amber-600" />
-                </div>
-                <div>
-                  <CardTitle className="text-lg">Check</CardTitle>
-                  <CardDescription>Manual — TeeVents holds funds and mails a check on request</CardDescription>
-                </div>
-              </div>
-              {selectedMethod === "check" && mailingAddress && (
-                <Badge className="bg-amber-500/20 text-amber-700 border-amber-500/30">Active</Badge>
-              )}
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <ul className="text-sm text-muted-foreground space-y-1 list-disc ml-4">
-              <li>TeeVents holds your funds until you request a check</li>
-              <li>Checks mailed within 5–7 business days of request</li>
-              <li>No additional fee beyond the standard 6% platform fee</li>
-            </ul>
-            <div className="space-y-2">
-              <Label htmlFor="mailing-address" className="text-sm">Mailing Address</Label>
-              <Textarea
-                id="mailing-address"
-                placeholder={"123 Main St\nSuite 100\nPhoenix, AZ 85001"}
-                value={mailingAddress}
-                onChange={(e) => setMailingAddress(e.target.value)}
-                rows={3}
-              />
-            </div>
-            {pendingMethod === "check" && (
-              <div className="space-y-4 rounded-lg border border-border bg-muted/30 p-4">
-                <div className="flex items-start gap-3">
-                  <Checkbox
-                    id="ack-fee-check"
-                    checked={ackFee}
-                    onCheckedChange={(checked) => setAckFee(checked === true)}
-                  />
-                  <label htmlFor="ack-fee-check" className="text-sm text-muted-foreground leading-relaxed cursor-pointer">
-                    I acknowledge and agree that TeeVents charges a <strong className="text-foreground">6% platform fee</strong> on every transaction processed through the platform.
-                  </label>
-                </div>
-                <div className="flex items-start gap-3">
-                  <Checkbox
-                    id="ack-escrow-check"
-                    checked={ackEscrow}
-                    onCheckedChange={(checked) => setAckEscrow(checked === true)}
-                  />
-                  <label htmlFor="ack-escrow-check" className="text-sm text-muted-foreground leading-relaxed cursor-pointer">
-                    I understand that if I select Check, my funds will be held in TeeVents' Stripe escrow account until I request a payout or until the next manual batch.
-                  </label>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <Button variant="secondary" className="money-main-save" onClick={handleSaveCheck} disabled={savingCheck || !mailingAddress.trim()}>
-                    {savingCheck ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <FileCheck className="h-4 w-4 mr-2" />}
-                    Save Address & Set as Active
-                  </Button>
-                  <Button variant="outline" onClick={clearPendingMethod}>Cancel</Button>
-                </div>
-              </div>
-            )}
-            <Button variant="outline" onClick={pendingMethod === "check" ? handleSaveCheck : () => beginMethodSelection("check")} disabled={savingCheck || !mailingAddress.trim()}>
-              {savingCheck && pendingMethod === "check" ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <FileCheck className="h-4 w-4 mr-2" />}
-              {pendingMethod === "check" ? "Save Address & Set as Active" : "Select Check"}
-            </Button>
           </CardContent>
         </Card>
       </motion.div>
@@ -854,26 +650,26 @@ export default function PayoutSettings() {
             <div className="rounded-lg border border-border bg-muted/30 p-4 space-y-2">
               <p className="text-sm font-semibold text-foreground">Platform Fee Details</p>
               <ul className="text-sm text-muted-foreground space-y-1 list-disc ml-5">
-                <li><strong className="text-foreground">6% platform fee</strong> applied to every transaction processed through TeeVents.</li>
+                {showFeeAck
+                  ? <li><strong className="text-foreground">{feeLabel} platform fee</strong> applied to every transaction processed through TeeVents.</li>
+                  : <li>Your plan includes 0% TeeVents platform fees.</li>}
                 <li>Standard <strong className="text-foreground">Stripe processing fees</strong> also apply (typically 2.9% + $0.30 per transaction).</li>
                 <li>Net proceeds are automatically transferred to your connected Stripe account at checkout.</li>
                 <li>You can withdraw funds from Stripe to your bank on your own schedule.</li>
               </ul>
             </div>
-            <div className="flex items-start gap-3 rounded-lg border border-border bg-background p-3">
-              <Checkbox
-                id="ack-fee-modal"
-                checked={ackFee}
-                onCheckedChange={(checked) => setAckFee(checked === true)}
-              />
-              <label htmlFor="ack-fee-modal" className="text-sm text-muted-foreground leading-relaxed cursor-pointer">
-                I acknowledge and agree that TeeVents charges a <strong className="text-foreground">6% platform fee</strong> on every transaction, in addition to Stripe processing fees.
-              </label>
-            </div>
+            {showFeeAck && (
+              <div className="flex items-start gap-3 rounded-lg border border-border bg-background p-3">
+                <Checkbox id="ack-fee-modal" checked={ackFee} onCheckedChange={(checked) => setAckFee(checked === true)} />
+                <label htmlFor="ack-fee-modal" className="text-sm text-muted-foreground leading-relaxed cursor-pointer">
+                  I acknowledge and agree that TeeVents charges a <strong className="text-foreground">{feeLabel} platform fee</strong> on every transaction, in addition to Stripe processing fees.
+                </label>
+              </div>
+            )}
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <Button variant="outline" onClick={() => setShowStripeConfirmModal(false)}>Cancel</Button>
-            <Button variant="secondary" className="money-main-save" onClick={confirmActivateStripe} disabled={!ackFee}>
+            <Button variant="secondary" className="money-main-save" onClick={confirmActivateStripe} disabled={!feeAckOk}>
               <CheckCircle2 className="h-4 w-4 mr-2" />
               Confirm & Activate Stripe
             </Button>

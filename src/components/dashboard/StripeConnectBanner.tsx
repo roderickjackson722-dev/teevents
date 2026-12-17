@@ -26,8 +26,9 @@ export default function StripeConnectBanner({ organizationId, loginReminder = fa
     void refresh();
     const onFocus = () => { void refresh(); };
     window.addEventListener("focus", onFocus);
+    window.addEventListener("teevents:stripe-status", onFocus);
     const timer = window.setInterval(onFocus, 30000);
-    return () => { window.removeEventListener("focus", onFocus); window.clearInterval(timer); };
+    return () => { window.removeEventListener("focus", onFocus); window.removeEventListener("teevents:stripe-status", onFocus); window.clearInterval(timer); };
   }, [refresh]);
   if (!needsConnection) return null;
   return <><div className="mb-5 flex flex-wrap items-center gap-3 rounded-lg border border-secondary bg-secondary/10 p-4">

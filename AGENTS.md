@@ -57,3 +57,4 @@ Organizer UI isolation rules live in src/pages/dashboard/AGENTS.md.
 - Admin fee_split (player/split/organizer) is the only per-event fee choice for No Cost events; admin-data set-fee-split writes it, a trigger blocks non-admin changes, and src/lib/feeSplit.ts (+ _shared copy) is the single math so admin preview and checkout agree.
 - /t/teevents-annual display overrides live in src/lib/sampleEventDisplay.ts (PublicTournament, LiveLeaderboard) so the demo needs no live database edits.
 - Draft public pages are listed once in src/lib/hiddenPages.ts; sitemap, noindex and guide links filter through it, so hiding never deletes.
+- Payout Settings is Stripe Connect only and is also embedded in Enterprise Payments; its platform-fee acknowledgment reads the event in context through `src/lib/payoutPlanFee.ts` (mirrors the checkout rate rule, display only) so the screen never re-prices an event.

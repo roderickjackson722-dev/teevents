@@ -1,5 +1,5 @@
 import { loadTournamentTeamContext } from "@/lib/tournamentTeamContext";
-import { tournamentInviteLanding } from "@/lib/tournamentAccess";
+import { tournamentInviteLanding, tournamentInviteLink, tournamentInviteTokenFromSignInDestination } from "@/lib/tournamentAccess";
 import { localSignInDestination } from "@/lib/dashboardSignIn";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
@@ -94,6 +94,7 @@ const CustomerAuth = () => {
   const params = new URLSearchParams(window.location.search);
   const isFreePlan = params.get("plan") === "free";
   const redirectParam = localSignInDestination(params.get("redirect") || "") || "";
+  const tournamentInviteToken = tournamentInviteTokenFromSignInDestination(redirectParam);
   const isInviteFlow = redirectParam.includes("accept-invitation") || params.get("invite") === "1";
 
   const AGREEMENT_ITEMS = isFreePlan
@@ -126,6 +127,12 @@ const CustomerAuth = () => {
     (planningStatus && (roles.length > 0 || roleOther.trim()) && (heardFrom && (heardFrom !== "other" || heardFromOther.trim())));
 
   useEffect(() => {
+    // A tournament invite must keep its event context even if a signed-out click
+    // was routed through the general sign-in address first.
+    if (tournamentInviteToken) {
+      navigate(tournamentInviteLink("", tournamentInviteToken), { replace: true });
+      return;
+    }
     // Route signup traffic to the new unified /signup flow.
     // Signin (?mode=signin) and invite flows still use this page.
     const mode = params.get("mode");

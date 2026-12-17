@@ -35,6 +35,23 @@ export function tournamentInviteLink(baseUrl: string, token: string) {
   return `${baseUrl.replace(/\/+$/, "")}/invite/${encodeURIComponent(token)}`;
 }
 
+/** Recover a tournament invite when a signed-out click was sent through the general sign-in page. */
+export function tournamentInviteTokenFromSignInDestination(destination: string) {
+  if (!destination.startsWith("/") || destination.startsWith("//")) return null;
+  try {
+    const url = new URL(destination, "https://invite.local");
+    if (url.origin !== "https://invite.local") return null;
+    if (url.pathname.startsWith("/invite/")) {
+      const token = decodeURIComponent(url.pathname.slice("/invite/".length));
+      return token && !token.includes("/") ? token : null;
+    }
+    if (url.pathname === "/accept-team-invitation") return url.searchParams.get("token") || null;
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 export function tournamentInviteLanding({ role, tournamentId, stripeConnected }: {
   role: string;
   tournamentId: string;

@@ -167,6 +167,7 @@ const AcceptTeamInvitation = () => {
           <>
             <CardHeader className="text-center">
               <img src={logoBlack} alt="TeeVents" className="mx-auto mb-2 h-14 w-14 object-contain" />
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-primary">Your tournament invitation</p>
               <p data-testid="invite-tournament" className="font-display text-3xl font-bold leading-tight text-foreground break-words">{invite.tournamentTitle}</p>
               {(eventDate || invite.courseName) && (
                 <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 pt-1 text-sm text-muted-foreground">
@@ -178,8 +179,8 @@ const AcceptTeamInvitation = () => {
               <CardTitle className="pt-4 text-xl">{invite.hasAccount ? "Sign in to open your dashboard" : "Your tournament page is ready."}</CardTitle>
               <CardDescription className="leading-relaxed">
                 {invite.hasAccount
-                  ? "You already have a TeeVents login for this email. Sign in and this tournament opens in your dashboard."
-                  : "Create your login to access your organizer dashboard. The final step inside is connecting your Stripe account so registration money goes directly to you."}
+                  ? "Sign in with your existing TeeVents login to accept access to this tournament. You will not be asked to create another tournament or choose a plan."
+                  : "Create a TeeVents login so you can manage this tournament. You will not be asked to create another tournament or choose a plan. The final step inside is connecting your Stripe account so registration money goes directly to you."}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">

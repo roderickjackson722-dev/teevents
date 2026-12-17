@@ -12,6 +12,7 @@ import { resolveDashboardContext, readDashboardContext, writeDashboardContext, c
 import { supabase } from "@/integrations/supabase/client";
 import { loadTournamentTeamContext } from "@/lib/tournamentTeamContext";
 import { canTournamentRoleOpenPath } from "@/lib/tournamentAccess";
+import { dashboardSignInUrl } from "@/lib/dashboardSignIn";
 import { SidebarProvider, SidebarTrigger, useSidebar } from "@/components/ui/sidebar";
 import { DashboardSidebar } from "./DashboardSidebar";
 import { DashboardChatAssistant } from "./DashboardChatAssistant";
@@ -90,16 +91,17 @@ const DashboardLayout = ({ children }: DashboardLayoutProps) => {
 
 
   useEffect(() => {
+    const signInUrl = dashboardSignInUrl(`${location.pathname}${location.search}${location.hash}`);
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (!session) {
-        navigate("/get-started");
+        navigate(signInUrl, { replace: true });
       }
     });
 
     const init = async () => {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) {
-        navigate("/get-started");
+        navigate(signInUrl, { replace: true });
         return;
       }
 
@@ -205,7 +207,7 @@ const DashboardLayout = ({ children }: DashboardLayoutProps) => {
 
     init();
     return () => subscription.unsubscribe();
-  }, [navigate, searchParams]);
+  }, [navigate, searchParams, location.pathname, location.search, location.hash]);
 
   // When a specific tournament is selected via ?tournament_id=, label the
   // dashboard with that tournament's name instead of the organization name.

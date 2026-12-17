@@ -1,5 +1,6 @@
 import { loadTournamentTeamContext } from "@/lib/tournamentTeamContext";
 import { tournamentInviteLanding } from "@/lib/tournamentAccess";
+import { localSignInDestination } from "@/lib/dashboardSignIn";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -92,7 +93,7 @@ const CustomerAuth = () => {
 
   const params = new URLSearchParams(window.location.search);
   const isFreePlan = params.get("plan") === "free";
-  const redirectParam = params.get("redirect") || "";
+  const redirectParam = localSignInDestination(params.get("redirect") || "") || "";
   const isInviteFlow = redirectParam.includes("accept-invitation") || params.get("invite") === "1";
 
   const AGREEMENT_ITEMS = isFreePlan

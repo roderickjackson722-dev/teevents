@@ -13,3 +13,5 @@
 
 - `site_style_overrides` has three writers (Event Page Editor save, on-page LiveEditor, Media Clips background choice); each re-reads the latest saved JSON and changes only its own part (`mergeSavedOverrides`, `withElements`, `withBackgroundClip`), so an open tab never restores an older design. A dashboard hero/logo upload clears an older on-page `src` swap for that image.
 - The background video is a media clip id in `site_style_overrides.background_clip` (`background_clip_link: false` hides it from the Media section); it plays muted behind the hero with a visitor pause control and no schema change.
+
+- Payout Settings is Stripe Connect only and is also embedded in Enterprise Payments; its platform-fee acknowledgment reads the event in context through `src/lib/payoutPlanFee.ts` (mirrors the checkout rate rule, display only) so the screen never re-prices an event.

@@ -16,6 +16,7 @@ import { supabase } from "@/integrations/supabase/client";
 import logoWhite from "@/assets/logo-white.png";
 import { usePlanFeatures } from "@/hooks/usePlanFeatures";
 import { useOrgContext } from "@/hooks/useOrgContext";
+import { canTournamentRoleOpenPath, isFinanceTournamentRole } from "@/lib/tournamentAccess";
 import {
   Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent,
   SidebarGroupLabel, SidebarMenu, SidebarMenuButton, SidebarMenuItem,
@@ -206,11 +207,16 @@ export function DashboardSidebar() {
       return count ?? 0;
     },
   });
-  const activeCategories = isLeagueWorkspace
+  const workspaceCategories = isLeagueWorkspace
     ? leagueCategories
     : eventCount >= 2
       ? categories.map((c) => c.label === "Home" ? { ...c, items: [...c.items, { title: "All My Events", url: "/dashboard/my-events", icon: ClipboardList, feature: null, description: "Every tournament in this account, with quick access to each" }] } : c)
       : categories;
+  const activeCategories = isFinanceTournamentRole(org?.role)
+    ? workspaceCategories
+      .filter((category) => category.label === "Money")
+      .map((category) => ({ ...category, items: category.items.filter((item) => canTournamentRoleOpenPath("finance", item.url)) }))
+    : workspaceCategories;
   const [searchParams] = useSearchParams();
   const [tournamentSlug, setTournamentSlug] = useState<string | null>(null);
   const [tournamentId, setTournamentId] = useState<string | null>(null);
@@ -273,7 +279,7 @@ export function DashboardSidebar() {
       .then(({ data }) => apply(data));
   }, [org, selectedTournamentId]);
 
-  const isOwner = !org || org.role === "owner";
+  const isOwner = !org || org.role === "owner" || org.role === "admin";
   const permissions = org?.permissions || [];
 
   const handleLogout = async () => {
@@ -377,7 +383,7 @@ export function DashboardSidebar() {
     );
   };
 
-  const showSettings = isOwner || permissions.includes("manage_settings");
+  const showSettings = !isFinanceTournamentRole(org?.role) && (isOwner || permissions.includes("manage_settings"));
 
   return (
     <TooltipProvider delayDuration={300}>

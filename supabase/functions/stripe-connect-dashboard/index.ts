@@ -1,5 +1,6 @@
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { tournamentMoneyOrganization } from "../_shared/tournamentMoneyAccess.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -38,14 +39,18 @@ Deno.serve(async (req) => {
     if (!user) throw new Error("Unauthorized");
 
     const userId = user.id;
+    const body = await req.json().catch(() => ({}));
+    const teamAccess = await tournamentMoneyOrganization(supabaseClient, userId, body?.tournament_id);
 
-    const { data: membership } = await supabaseClient
-      .from("org_members")
-      .select("organization_id")
-      .eq("user_id", userId)
-      .in("role", ["owner", "admin"])
-      .limit(1)
-      .single();
+    const { data: membership } = teamAccess
+      ? { data: { organization_id: teamAccess.organizationId } }
+      : await supabaseClient
+        .from("org_members")
+        .select("organization_id")
+        .eq("user_id", userId)
+        .in("role", ["owner", "admin"])
+        .limit(1)
+        .single();
 
     if (!membership) throw new Error("No organization found");
 

@@ -426,11 +426,6 @@ export const acceptTournamentInvitation = createServerFn({ method: "POST" })
     );
     if (roleErr) throw new Error(roleErr.message);
 
-    await supabaseAdmin
-      .from("tournament_invitations")
-      .update({ accepted_at: new Date().toISOString(), is_active: false })
-      .eq("id", invite.id);
-
     let tokenHash: string | null = null;
     if (data.method === "magiclink") {
       const { data: magic, error: magicError } = await supabaseAdmin.auth.admin.generateLink({
@@ -440,6 +435,13 @@ export const acceptTournamentInvitation = createServerFn({ method: "POST" })
       if (magicError || !magic?.properties?.hashed_token) throw new Error("Could not create your secure sign-in link.");
       tokenHash = magic.properties.hashed_token;
     }
+
+    await supabaseAdmin
+      .from("tournament_invitations")
+      .update({ accepted_at: new Date().toISOString(), is_active: false })
+      .eq("id", invite.id)
+      .is("accepted_at", null)
+      .eq("is_active", true);
 
     const { data: tournament } = await supabaseAdmin
       .from("tournaments")

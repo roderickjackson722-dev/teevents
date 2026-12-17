@@ -1,6 +1,7 @@
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { safeOrigin, safeReturnUrl, trustedOriginFor } from "../_shared/safeOrigin.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { tournamentMoneyOrganization } from "../_shared/tournamentMoneyAccess.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -47,29 +48,36 @@ Deno.serve(async (req) => {
     if (!user) throw new Error("Unauthorized");
 
     const userId = user.id;
+    const body = await req.json().catch(() => ({}));
+    const teamAccess = await tournamentMoneyOrganization(supabaseClient, userId, body?.tournament_id);
 
-    // Get org membership
-    const { data: membership } = await supabaseClient
-      .from("org_members")
-      .select("organization_id")
-      .eq("user_id", userId)
-      .limit(1)
-      .single();
+    // Tournament Admin/Finance access stays scoped to the requested event;
+    // existing organization owners keep the original membership path.
+    const { data: membership } = teamAccess
+      ? { data: { organization_id: teamAccess.organizationId } }
+      : await supabaseClient
+        .from("org_members")
+        .select("organization_id")
+        .eq("user_id", userId)
+        .limit(1)
+        .single();
 
     if (!membership) throw new Error("No organization found");
 
     const { organization_id } = membership;
 
-    // Only organization owners/admins (or platform admins) may set up payouts.
-    const [{ data: canManage }, { data: isPlatformAdmin }] = await Promise.all([
-      supabaseClient.rpc("is_org_admin_or_owner", { _user_id: userId, _org_id: organization_id }),
-      supabaseClient.rpc("has_role", { _user_id: userId, _role: "admin" }),
-    ]);
-    if (!canManage && !isPlatformAdmin) {
-      return new Response(JSON.stringify({ error: "Only the organization owner or an admin can set up payments." }), {
-        status: 403,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+    if (!teamAccess) {
+      // Only organization owners/admins (or platform admins) may set up payouts.
+      const [{ data: canManage }, { data: isPlatformAdmin }] = await Promise.all([
+        supabaseClient.rpc("is_org_admin_or_owner", { _user_id: userId, _org_id: organization_id }),
+        supabaseClient.rpc("has_role", { _user_id: userId, _role: "admin" }),
+      ]);
+      if (!canManage && !isPlatformAdmin) {
+        return new Response(JSON.stringify({ error: "Only the organization owner or an admin can set up payments." }), {
+          status: 403,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
     }
 
     const stripeSecretKey = Deno.env.get("STRIPE_SECRET_KEY") || "";
@@ -167,8 +175,8 @@ Deno.serve(async (req) => {
 
     const accountLink = await stripe.accountLinks.create({
       account: accountId,
-      refresh_url: `${origin}/dashboard/payout-settings?refresh=true`,
-      return_url: `${origin}/dashboard/payout-settings?stripe_connected=true`,
+      refresh_url: `${origin}/dashboard/payout-settings?refresh=true${teamAccess ? `&tournament_id=${teamAccess.tournamentId}` : ""}`,
+      return_url: `${origin}/dashboard/payout-settings?stripe_connected=true${teamAccess ? `&tournament_id=${teamAccess.tournamentId}` : ""}`,
       type: "account_onboarding",
     });
 

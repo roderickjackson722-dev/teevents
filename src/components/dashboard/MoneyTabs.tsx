@@ -1,6 +1,8 @@
 import { Link, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { withDashboardContext } from "@/lib/dashboardContext";
+import { useOrgContext } from "@/hooks/useOrgContext";
+import { isFinanceTournamentRole } from "@/lib/tournamentAccess";
 
 const TABS = [
   { label: "Transactions", url: "/dashboard/finances", match: ["/dashboard/finances"] },
@@ -15,11 +17,13 @@ export const MONEY_PATHS = ["/dashboard/finances", "/dashboard/payout-settings",
 /** Shared Money tab bar. Navigation only. */
 export default function MoneyTabs() {
   const { pathname, search } = useLocation();
+  const { org } = useOrgContext();
+  const tabs = isFinanceTournamentRole(org?.role) ? TABS.filter((tab) => tab.label !== "Upgrades") : TABS;
   const isReports = pathname === "/dashboard/finances" && new URLSearchParams(search).get("tab") === "reports";
   return (
     <nav aria-label="Money sections" className="mb-6 border-b border-border">
       <ul className="flex flex-wrap gap-1">
-        {TABS.map((t) => {
+        {tabs.map((t) => {
           const active = t.label === "Reports" ? isReports : !isReports && t.match.includes(pathname);
           return (
             <li key={t.label}>

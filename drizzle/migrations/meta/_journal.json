@@ -603,6 +603,20 @@
       "when": 1797374466748,
       "tag": "0085_hold_converted_client_event",
       "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1797521736509,
+      "tag": "0086_tournament_invited_money_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1797521846248,
+      "tag": "0087_restrict_tournament_admin_internal_records",
+      "breakpoints": true
     }
   ]
 }

@@ -10,6 +10,8 @@ import { ReactNode, useEffect, useState } from "react";
 import { useNavigate, Link, useSearchParams, useLocation } from "react-router-dom";
 import { resolveDashboardContext, readDashboardContext, writeDashboardContext, clearDashboardContext } from "@/lib/dashboardContext";
 import { supabase } from "@/integrations/supabase/client";
+import { loadTournamentTeamContext } from "@/lib/tournamentTeamContext";
+import { canTournamentRoleOpenPath } from "@/lib/tournamentAccess";
 import { SidebarProvider, SidebarTrigger, useSidebar } from "@/components/ui/sidebar";
 import { DashboardSidebar } from "./DashboardSidebar";
 import { DashboardChatAssistant } from "./DashboardChatAssistant";
@@ -26,6 +28,8 @@ interface DashboardLayoutProps {
 export interface OrgContext {
   orgId: string;
   orgName: string;
+  accessScope?: "organization" | "tournament";
+  tournamentId?: string | null;
 }
 
 /**
@@ -60,6 +64,7 @@ const DashboardLayout = ({ children }: DashboardLayoutProps) => {
   const [loading, setLoading] = useState(true);
   const [orgContext, setOrgContext] = useState<OrgContext | null>(null);
   const [isAdminOverride, setIsAdminOverride] = useState(false);
+  const [teamAccess, setTeamAccess] = useState<{ role: string; tournamentId: string } | null>(null);
   const [clientDemoSlug, setClientDemoSlug] = useState<string | null>(null);
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -133,6 +138,24 @@ const DashboardLayout = ({ children }: DashboardLayoutProps) => {
         }
       }
 
+      const applyTeamContext = (team: any) => {
+        setOrgContext({
+          orgId: team.organization.id,
+          orgName: team.organization.dashboard_name || team.organization.name,
+          accessScope: "tournament",
+          tournamentId: team.tournamentId,
+        });
+        setTeamAccess({ role: team.role, tournamentId: team.tournamentId });
+        setClientDemoSlug(null);
+        setLoading(false);
+      };
+
+      const explicitTeamId = searchParams.get("tournament_id");
+      if (explicitTeamId) {
+        const team = await loadTournamentTeamContext(session.user.id, explicitTeamId);
+        if (team) { applyTeamContext(team); return; }
+      }
+
       const { data: memberships } = await supabase
         .from("org_members")
         .select("organization_id, created_at")
@@ -140,9 +163,12 @@ const DashboardLayout = ({ children }: DashboardLayoutProps) => {
         .order("created_at", { ascending: true });
 
       if (!memberships || memberships.length === 0) {
+        const team = await loadTournamentTeamContext(session.user.id);
+        if (team) { applyTeamContext(team); return; }
         navigate("/onboarding");
         return;
       }
+      setTeamAccess(null);
 
       let membership = memberships[0];
       const sampleOrgId = searchParams.get("sample_org");
@@ -236,7 +262,14 @@ const DashboardLayout = ({ children }: DashboardLayoutProps) => {
 
 
 
-  if (loading || !contextChecked) {
+  const financeRedirect = !loading && teamAccess?.role === "finance" && !canTournamentRoleOpenPath(teamAccess.role, location.pathname);
+  useEffect(() => {
+    if (financeRedirect && teamAccess) {
+      navigate(`/dashboard/finances?tournament_id=${encodeURIComponent(teamAccess.tournamentId)}`, { replace: true });
+    }
+  }, [financeRedirect, teamAccess, navigate]);
+
+  if (loading || !contextChecked || financeRedirect) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-golf-cream">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -323,7 +356,7 @@ const DashboardLayout = ({ children }: DashboardLayoutProps) => {
                 />
                 {orgContext && (
                   <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-                    <OpenDashboardButton href={dashboardHref} />
+                    <OpenDashboardButton href={teamAccess?.role === "finance" ? `/dashboard/finances?tournament_id=${encodeURIComponent(teamAccess.tournamentId)}` : dashboardHref} />
                     <span className="hidden sm:inline text-primary-foreground/30">|</span>
                     <span className="min-w-0">
                       <span className="block truncate text-base md:text-xl font-display font-bold text-primary-foreground">
@@ -363,7 +396,7 @@ const DashboardLayout = ({ children }: DashboardLayoutProps) => {
               </div>
             )}
             <main className="flex-1 bg-muted/30 p-3 sm:p-4 md:p-8 overflow-x-auto dashboard-scroll min-w-0 w-full max-w-full">
-              {orgContext && !isDemoMode && !isSampleMode && !clientDemoSlug && !isAdminOverride && <IntakeAfterPayment />}
+              {orgContext && orgContext.accessScope !== "tournament" && !isDemoMode && !isSampleMode && !clientDemoSlug && !isAdminOverride && <IntakeAfterPayment />}
               {orgContext && !isDemoMode && !isSampleMode && !clientDemoSlug && <StripeConnectBanner organizationId={orgContext.orgId} loginReminder={!isAdminOverride && !searchParams.has("admin_org")} />}
               {typeof window !== "undefined" && FUNDRAISING_PATHS.includes(window.location.pathname) ? (
                 <div className="fundraising-stack"><FundraisingTabs />{children}</div>

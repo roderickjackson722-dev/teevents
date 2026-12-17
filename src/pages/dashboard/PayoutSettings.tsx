@@ -73,7 +73,7 @@ export default function PayoutSettings() {
   const handleOpenStripeDashboard = async () => {
     setOpeningDashboard(true);
     try {
-      const { data, error } = await supabase.functions.invoke("stripe-connect-dashboard");
+      const { data, error } = await supabase.functions.invoke("stripe-connect-dashboard", { body: payoutFunctionBody });
       if (error) throw error;
       if (!data?.url) throw new Error("No dashboard URL returned");
       window.open(data.url, "_blank", "noopener,noreferrer");
@@ -106,6 +106,7 @@ export default function PayoutSettings() {
   const showFeeAck = feePercent > 0;
   const feeLabel = feePercentLabel(feePercent);
   const feeAckOk = !showFeeAck || ackFee;
+  const payoutFunctionBody = currentEvent?.id ? { tournament_id: currentEvent.id } : {};
 
   const readFunctionError = async (error: any, fallback: string) => {
     if (!error) return fallback;
@@ -140,6 +141,10 @@ export default function PayoutSettings() {
   };
 
   const fetchOrgSettings = async () => {
+    if (org?.accessScope === "tournament") {
+      setSelectedMethod(org.payoutMethod === "stripe" ? "stripe" : "check");
+      return;
+    }
     const { data } = await supabase
       .from("organizations")
       .select("payout_method")
@@ -162,7 +167,7 @@ export default function PayoutSettings() {
       setPayoutMethod(data as unknown as PayoutMethod);
       if ((data as any).stripe_account_id && !(data as any).stripe_account_last4) {
         try {
-          const { data: syncData } = await supabase.functions.invoke("stripe-connect-status", { body: {} });
+          const { data: syncData } = await supabase.functions.invoke("stripe-connect-status", { body: payoutFunctionBody });
           if (syncData?.last4) {
             setPayoutMethod((current) =>
               current
@@ -209,15 +214,14 @@ export default function PayoutSettings() {
     const refresh = () => {
       if (document.visibilityState === "visible") void checkStripeStatus(false);
     };
+    if (org.accessScope === "tournament" && currentEvent?.id) refresh();
     window.addEventListener("focus", refresh);
-    window.addEventListener("teevents:stripe-status", refresh);
     document.addEventListener("visibilitychange", refresh);
     return () => {
       window.removeEventListener("focus", refresh);
-      window.removeEventListener("teevents:stripe-status", refresh);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, [org?.orgId]);
+  }, [org?.orgId, currentEvent?.id]);
 
   const fetchAuditLogs = async () => {
     const { data } = await supabase
@@ -273,7 +277,7 @@ export default function PayoutSettings() {
 
   const checkStripeStatus = async (announce = true) => {
     try {
-      const { data, error } = await supabase.functions.invoke("stripe-connect-status", { body: {} });
+      const { data, error } = await supabase.functions.invoke("stripe-connect-status", { body: payoutFunctionBody });
       if (!error && data?.charges_enabled) {
         if (announce) toast.success("Your Stripe account is fully verified and ready for payouts!");
         await logAudit("stripe_verified", { summary: "Stripe account verified and active" });
@@ -298,22 +302,30 @@ export default function PayoutSettings() {
       toast.error(`Please acknowledge the ${feeLabel} platform fee before continuing.`);
       return;
     }
+    // Open synchronously from the click so browser pop-up protection allows it.
+    const stripeTab = window.open("about:blank", "_blank");
+    if (!stripeTab) {
+      toast.error("Your browser blocked the new tab. Please allow pop-ups and try again; this dashboard will stay open.");
+      return;
+    }
+    stripeTab.opener = null;
     setConnectingStripe(true);
     try {
-      const { data, error } = await supabase.functions.invoke("stripe-connect-onboard");
+      const { data, error } = await supabase.functions.invoke("stripe-connect-onboard", { body: payoutFunctionBody });
       const errMsg = error
         ? await readFunctionError(error, "Failed to start Stripe onboarding. Please try again.")
         : (data as any)?.error;
       if (errMsg || !data?.url) {
+        stripeTab.close();
         toast.error(errMsg || "Failed to start Stripe onboarding. Please try again.");
         return;
       }
       await logAudit("stripe_onboarding_started", { summary: "Started Stripe Connect onboarding" });
       await logActivity("payout_method_selected", `Selected Stripe Connect as payout method`, { new_method: "stripe" });
       await notifyAdmin("payout_method_selected", `${org?.orgName} selected Stripe Connect as their payout method.`);
-      const stripeTab = window.open(data.url, "_blank", "noopener,noreferrer");
-      if (!stripeTab) toast.error("Your browser blocked the new tab. Please allow pop-ups and try again; this dashboard will stay open.");
+      stripeTab.location.href = data.url;
     } catch (e: any) {
+      stripeTab.close();
       toast.error(e?.message || "Something went wrong. Please try again.");
     } finally {
       setConnectingStripe(false);
@@ -323,7 +335,7 @@ export default function PayoutSettings() {
   const handleChangeBankAccount = async () => {
     setChangingBank(true);
     try {
-      const { data, error } = await supabase.functions.invoke("stripe-connect-onboard");
+      const { data, error } = await supabase.functions.invoke("stripe-connect-onboard", { body: payoutFunctionBody });
       if (error || !data?.url) {
         toast.error(await readFunctionError(error, "Failed to open Stripe portal. Please try again."));
         return;
@@ -348,6 +360,7 @@ export default function PayoutSettings() {
       const { data, error } = await supabase.functions.invoke("request-payout-change", {
         body: {
           organization_id: org.orgId,
+          tournament_id: currentEvent?.id || null,
           change_type: "remove_stripe",
           requested_method: "check", // fallback after removal
         },
@@ -377,7 +390,11 @@ export default function PayoutSettings() {
     }
     if (!org?.orgId) return;
     const oldMethod = selectedMethod;
-    await supabase.from("organizations").update({ payout_method: "stripe" } as any).eq("id", org.orgId);
+    if (org.accessScope === "tournament" && currentEvent?.id) {
+      await supabase.rpc("set_tournament_team_payout_method", { _tournament_id: currentEvent.id, _method: "stripe" });
+    } else {
+      await supabase.from("organizations").update({ payout_method: "stripe" } as any).eq("id", org.orgId);
+    }
     await supabase.from("organization_payout_methods").update({ preferred_method: "stripe" } as any).eq("organization_id", org.orgId);
     setSelectedMethod("stripe");
     toast.success("Payout method set to Stripe Connect (automatic).");

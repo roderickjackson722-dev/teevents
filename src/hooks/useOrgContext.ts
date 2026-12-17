@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import { loadTournamentTeamContext } from "@/lib/tournamentTeamContext";
 
 export interface OrgContext {
   orgId: string;
@@ -16,6 +17,9 @@ export interface OrgContext {
   enterpriseSettings: Record<string, unknown>;
   enterpriseSubscriptionStatus: string | null;
   enterpriseSubscriptionRenewsAt: string | null;
+  accessScope?: "organization" | "tournament";
+  tournamentId?: string | null;
+  payoutMethod?: string | null;
 }
 
 type OrganizationContextRow = {
@@ -75,13 +79,46 @@ export function useOrgContext() {
         }
       }
 
+      const applyTeamContext = (team: any) => {
+        setOrg({
+          orgId: team.organization.id,
+          orgName: team.organization.name,
+          dashboardName: team.organization.dashboard_name,
+          userId: session.user.id,
+          plan: team.organization.plan || 'starter',
+          role: team.role,
+          permissions: team.permissions,
+          featureOverrides: team.organization.feature_overrides || null,
+          feeOverride: team.organization.fee_override ?? null,
+          pricingModel: team.organization.pricing_model || null,
+          enterpriseSettings: team.organization.enterprise_settings || {},
+          enterpriseSubscriptionStatus: team.organization.enterprise_subscription_status || null,
+          enterpriseSubscriptionRenewsAt: team.organization.enterprise_subscription_renews_at || null,
+          accessScope: "tournament",
+          tournamentId: team.tournamentId,
+          payoutMethod: team.organization.payout_method,
+        });
+        setLoading(false);
+      };
+
+      const explicitTournamentId = searchParams.get("tournament_id");
+      if (explicitTournamentId) {
+        const team = await loadTournamentTeamContext(session.user.id, explicitTournamentId);
+        if (team) { applyTeamContext(team); return; }
+      }
+
       const { data: memberships } = await supabase
         .from("org_members")
         .select("organization_id, role, permissions, created_at")
         .eq("user_id", session.user.id)
         .order("created_at", { ascending: true });
 
-      if (!memberships || memberships.length === 0) { setLoading(false); return; }
+      if (!memberships || memberships.length === 0) {
+        const team = await loadTournamentTeamContext(session.user.id);
+        if (team) applyTeamContext(team);
+        else setLoading(false);
+        return;
+      }
 
       let membership: any = memberships[0];
 

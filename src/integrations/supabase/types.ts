@@ -16849,6 +16849,26 @@ export type Database = {
         }[]
       }
       get_survey_by_token: { Args: { _token: string }; Returns: Json }
+      get_tournament_team_organization: {
+        Args: { _tournament_id: string }
+        Returns: {
+          dashboard_name: string
+          enterprise_settings: Json
+          enterprise_subscription_renews_at: string
+          enterprise_subscription_status: string
+          feature_overrides: Json
+          fee_override: number
+          id: string
+          name: string
+          payout_method: string
+          plan: string
+          pricing_model: string
+        }[]
+      }
+      has_org_tournament_money_access: {
+        Args: { _organization_id: string; _user_id: string }
+        Returns: boolean
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -17262,6 +17282,10 @@ export type Database = {
       scoring_code_group_options: {
         Args: { _code: string; _round_number?: number; _tournament_id: string }
         Returns: Json
+      }
+      set_tournament_team_payout_method: {
+        Args: { _method: string; _tournament_id: string }
+        Returns: undefined
       }
       settle_manual_entry_liabilities: {
         Args: { _max_deduct_cents: number; _organization_id: string }

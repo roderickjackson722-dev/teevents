@@ -279,13 +279,26 @@ export function TournamentTeam({ initialTournamentId, showTournamentPicker = fal
                         {i.name && <p className="truncate text-xs text-muted-foreground">{i.name}</p>}
                       </div>
                       <Badge variant="outline">Pending</Badge>
-                      <Badge>{roleLabel(i.role)}</Badge>
+                      {canManage ? (
+                        <Select value={i.role} onValueChange={(v) => handleRoleChange("invitation", i, v)}>
+                          <SelectTrigger className="w-[160px]" aria-label={`Role for ${i.email}`}>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {ROLES.map((r) => (
+                              <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      ) : (
+                        <Badge>{roleLabel(i.role)}</Badge>
+                      )}
                       {canManage && (
                         <>
-                          <Button variant="ghost" size="icon" onClick={() => handleResend(i)}>
+                          <Button variant="ghost" size="icon" aria-label={`Resend invitation to ${i.email}`} title="Resend with a fresh secure link" onClick={() => handleResend(i)}>
                             <RefreshCw className="h-4 w-4" />
                           </Button>
-                          <Button variant="ghost" size="icon" onClick={() => handleRemove("invitation", i)}>
+                          <Button variant="ghost" size="icon" aria-label={`Cancel invitation to ${i.email}`} title="Cancel invitation" onClick={() => handleRemove("invitation", i)}>
                             <Trash2 className="h-4 w-4 text-destructive" />
                           </Button>
                         </>

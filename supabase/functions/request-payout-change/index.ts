@@ -2,6 +2,7 @@
 // request in payout_change_requests, and emails the organizer a
 // confirmation link. The change is NOT applied until they click it.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { tournamentMoneyOrganization } from "../_shared/tournamentMoneyAccess.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -42,6 +43,7 @@ Deno.serve(async (req) => {
     const body = await req.json();
     const {
       organization_id,
+      tournament_id,
       change_type, // "remove_stripe" | "switch_method"
       requested_method, // "stripe" | "paypal" | "check" | null  (null when removing)
       paypal_email,
@@ -50,14 +52,20 @@ Deno.serve(async (req) => {
 
     if (!organization_id || !change_type) throw new Error("Missing required fields");
 
-    // Verify caller is a member of the org
-    const { data: membership } = await admin
-      .from("org_members")
-      .select("id")
-      .eq("organization_id", organization_id)
-      .eq("user_id", user.id)
-      .maybeSingle();
-    if (!membership) throw new Error("Not a member of this organization");
+    // Verify either the original organization membership or this tournament's
+    // invited money role, without widening access to another organization.
+    const teamAccess = await tournamentMoneyOrganization(supabase, user.id, tournament_id);
+    if (teamAccess) {
+      if (teamAccess.organizationId !== organization_id) throw new Error("Tournament and organization do not match");
+    } else {
+      const { data: membership } = await admin
+        .from("org_members")
+        .select("id")
+        .eq("organization_id", organization_id)
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (!membership) throw new Error("Not a member of this organization");
+    }
 
     // Capture current method snapshot for the email & audit
     const { data: org } = await admin
